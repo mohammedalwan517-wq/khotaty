@@ -5,7 +5,7 @@
 1. **تطبيق Android حقيقي (APK) للربط الدائم بالملفات المحلية**
    - يستخدم صلاحية أندرويد الرسمية الدائمة (`takePersistableUriPermission`).
    - تختار مجلد الكورس **مرة واحدة فقط**، ثم يعمل داخل التطبيق للأبد **بدون إنترنت وبدون نسخ الفيديوهات أو استهلاك مساحة إضافية**، حتى بعد إغلاق التطبيق أو إعادة تشغيل الجوال.
-   - **[حمّل أحدث نسخة APK من قسم Releases](https://github.com/mohammedalwan517-wq/khotaty/releases/latest)** (`khotaty.apk`).
+   - **[حمّل أحدث نسخة APK من قسم Releases](https://github.com/mohammedalwan517-wq/khotaty/raw/main/releases/khotaty.apk)** (`khotaty.apk`).
 2. **روابط دائمة (Google Drive / YouTube / رابط فيديو مباشر)**
    - داخل أي كورس اضغط **«رابط / Drive / YouTube»** والصق رابطاً واحداً أو عدة روابط (كل رابط في سطر، أو `عنوان | رابط`).
    - يعمل للأبد على **Android وiPhone** بدون إعادة ربط وبصفر مساحة على الجوال.
@@ -13,7 +13,7 @@
 ## طريقة التثبيت
 
 ### Android (تطبيق APK — موصى به للملفات المحلية)
-1. افتح صفحة [Releases](https://github.com/mohammedalwan517-wq/khotaty/releases/latest) وحمّل ملف **`khotaty.apk`**.
+1. افتح صفحة [Releases](https://github.com/mohammedalwan517-wq/khotaty/raw/main/releases/khotaty.apk) وحمّل ملف **`khotaty.apk`**.
 2. افتح الملف لتثبيته (وافق على السماح بالتثبيت من المتصفح عند الطلب).
 3. افتح **خطتي** ← أنشئ تبويباً رئيسياً ← كورساً ← اضغط **«ربط مجلد دائم»** مرة واحدة فقط.
 
