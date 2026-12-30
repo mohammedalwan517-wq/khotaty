@@ -649,7 +649,7 @@
       position: relative; width: 100%; aspect-ratio: 16 / 9;
       background: var(--player-bg); display: grid; place-items: center; overflow: hidden;
     }
-    .player-stage video { width: 100%; height: 100%; display: block; background: #000; }
+    .player-stage video, .player-stage iframe { width: 100%; height: 100%; display: block; background: #000; border: 0; }
 
     .player-placeholder { padding: 20px; text-align: center; color: #e5ecef; max-width: 420px; }
     .player-placeholder h3 { margin: 8px 0 6px; font-size: 1rem; }
@@ -1308,7 +1308,69 @@
          ===================================================================== */
       let saveTimeout = null;
       function scheduleSave() { clearTimeout(saveTimeout); saveTimeout = setTimeout(() => DB.saveState(state), 180); }
-      function saveNow() { clearTimeout(saveTimeout); DB.saveState(state); }
+      function isNativeAndroid() {
+        return Boolean(window.AndroidBridge && typeof window.AndroidBridge.isNative === 'function' && window.AndroidBridge.isNative());
+      }
+
+      function saveNow() {
+        clearTimeout(saveTimeout);
+        DB.saveState(state);
+        if (isNativeAndroid() && typeof window.AndroidBridge.saveState === 'function') {
+          try { window.AndroidBridge.saveState(JSON.stringify(state)); } catch {}
+        }
+      }
+
+      // Live map for native Android permanent content:// stream URLs
+      const liveNativeUrls = new Map(); // epId -> http://127.0.0.1:47391/v/<token>?uri=...
+
+      function parseCloudUrl(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        if (!/^https?:\/\//i.test(url)) return null;
+        // YouTube (watch, youtu.be, shorts, embed)
+        const yt = url.match(/(?:youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,15})/i);
+        if (yt) {
+          return {
+            kind: 'youtube',
+            label: 'YouTube',
+            url,
+            embedUrl: `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`,
+            defaultTitle: `فيديو YouTube (${yt[1]})`,
+          };
+        }
+        // Google Drive file link
+        const gd = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:.*&)?id=)([A-Za-z0-9_-]{10,})/i);
+        if (gd) {
+          return {
+            kind: 'gdrive',
+            label: 'Google Drive',
+            url,
+            embedUrl: `https://drive.google.com/file/d/${gd[1]}/preview`,
+            defaultTitle: `فيديو Drive (${gd[1].slice(0, 8)})`,
+          };
+        }
+        // Direct video file URL
+        if (/\.(mp4|webm|mov|m4v|ogv|ogg|m3u8)(\?|#|$)/i.test(url)) {
+          let fname = 'فيديو مباشر';
+          try {
+            const parts = new URL(url).pathname.split('/').filter(Boolean);
+            if (parts.length) fname = decodeURIComponent(parts[parts.length - 1]);
+          } catch {}
+          return { kind: 'direct', label: 'رابط فيديو', url, embedUrl: '', defaultTitle: stripExt(fname) || 'فيديو مباشر' };
+        }
+        // Generic external video/course link
+        let host = 'رابط خارجي';
+        try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+        return { kind: 'external', label: host, url, embedUrl: '', defaultTitle: `رابط ${host}` };
+      }
+
+      function isEpisodeLinked(ep) {
+        if (!ep) return false;
+        if (ep.isDemo) return true;
+        if (ep.cloudUrl) return true;
+        if (liveFiles.has(ep.id)) return true;
+        if (liveNativeUrls.has(ep.id)) return true;
+        return false;
+      }
 
       function applySettings() {
         const s = state.settings;
@@ -1382,7 +1444,7 @@
           }
         }
 
-        const linkedCount = eps.filter((e) => e.isDemo || liveFiles.has(e.id)).length;
+        const linkedCount = eps.filter(isEpisodeLinked).length;
         const today = todayISO();
         let status = { key: 'none', label: 'بدون خطة زمنية', cls: 'badge-neutral' };
         let projectedEnd = '';
@@ -1579,6 +1641,12 @@
 
       async function triggerAddFolder(tab, relinkOnly = false) {
         if (!tab) return;
+        if (isNativeAndroid() && typeof window.AndroidBridge.pickFolder === 'function') {
+          try {
+            window.AndroidBridge.pickFolder(tab.id);
+            return;
+          } catch {}
+        }
         ui.pendingActionType = relinkOnly ? 'relink' : 'folder';
         ui.pendingTargetFolder = null;
         if (typeof window.showDirectoryPicker === 'function') {
@@ -1610,6 +1678,12 @@
       }
 
       async function reconnectSavedHandle(tab) {
+        if (isNativeAndroid() && tab.nativeTreeUri && typeof window.AndroidBridge.scanPersistedFolder === 'function') {
+          try {
+            window.AndroidBridge.scanPersistedFolder(tab.id, tab.nativeTreeUri);
+            return;
+          } catch {}
+        }
         const handle = savedDirHandles.get(tab.id) || await DB.getHandle(tab.id);
         if (!handle) { triggerAddFiles(tab, null, true); return; }
         try {
@@ -1715,7 +1789,99 @@
         return (tab && ui.activeEpisodeId) ? (tab.episodes.find((e) => e.id === ui.activeEpisodeId) || null) : null;
       }
       function getVideoEl() { return document.getElementById('courseVideoEl'); }
+      window.__onNativeFolderPicked = function(tabId, treeUri, filesJson, optsJson) {
+        try {
+          const tab = state.tabs.find((t) => t.id === tabId);
+          if (!tab) return;
+          const entries = JSON.parse(filesJson || '[]');
+          const silent = optsJson ? Boolean(JSON.parse(optsJson).silent) : false;
+          if (!Array.isArray(entries) || entries.length === 0) {
+            if (!silent) showToast('لم يتم العثور على ملفات فيديو مدعومة داخل هذا المجلد.', { type: 'warn' });
+            return;
+          }
+          if (treeUri) {
+            tab.nativeTreeUri = treeUri;
+            tab.nativeTreeLinked = true;
+          }
+          const bySig = new Map(), byName = new Map(), byUri = new Map();
+          for (const e of tab.episodes) {
+            if (e.nativeUri) byUri.set(e.nativeUri, e);
+            bySig.set(fileSig(e.fileName, e.size), e);
+            if (!byName.has((e.fileName || '').toLowerCase())) byName.set((e.fileName || '').toLowerCase(), e);
+          }
+          let added = 0, relinked = 0;
+          for (const item of entries) {
+            if (!item || !item.streamUrl || !item.name) continue;
+            const sig = fileSig(item.name, item.size);
+            const match = byUri.get(item.uri) || bySig.get(sig) || byName.get(item.name.toLowerCase());
+            if (match) {
+              match.nativeUri = item.uri;
+              if (!match.size && item.size) match.size = item.size;
+              liveNativeUrls.set(match.id, item.streamUrl);
+              relinked++;
+            } else if (!silent) {
+              const ep = {
+                id: uid('ep'),
+                title: stripExt(item.name),
+                fileName: item.name,
+                size: item.size || 0,
+                originalFolder: item.folder || ROOT_SECTION_NAME,
+                watched: false,
+                watchedAt: null,
+                lastTime: 0,
+                lastWatchedAt: null,
+                duration: 0,
+                addedAt: Date.now(),
+                isDemo: false,
+                nativeUri: item.uri,
+              };
+              tab.episodes.push(ep);
+              liveNativeUrls.set(ep.id, item.streamUrl);
+              byUri.set(item.uri, ep);
+              bySig.set(sig, ep);
+              byName.set(item.name.toLowerCase(), ep);
+              added++;
+            }
+          }
+          saveNow();
+          renderAll();
+          if (!silent) {
+            if (added > 0 && relinked > 0) showToast(`تم الربط الدائم: أُضيفت ${added} حلقة وأُعيد ربط ${relinked} حلقة بنجاح.`);
+            else if (added > 0) showToast(`تم ربط ${added} حلقة بشكل دائم! لن تحتاج لإعادة ربطها مجدداً.`);
+            else if (relinked > 0) showToast(`تم تحديث الربط الدائم لـ ${relinked} حلقة مع حفظ كامل تقدمك.`);
+          }
+        } catch (err) {
+          showToast('تعذّر قراءة قائمة ملفات المجلد.', { type: 'error' });
+        }
+      };
+
+      window.__onNativeError = function(msg) {
+        showToast(msg || 'تعذّر الوصول للمجلد.', { type: 'warn' });
+      };
+
+      window.__onAndroidBack = function() {
+        const backdrop = document.getElementById('modalBackdrop');
+        if (backdrop && !backdrop.hidden) { closeModal(); return true; }
+        if (ui.activeEpisodeId) { stopDemoTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); return true; }
+        if (ui.screen === 'course') {
+          const tab = getActiveTab();
+          if (tab) { navigateToCategory(tab.categoryId); return true; }
+          navigateToHome(); return true;
+        }
+        if (ui.screen === 'category') { navigateToHome(); return true; }
+        return false;
+      };
+
+      function autoScanNativeCourse(tab) {
+        if (!isNativeAndroid() || !tab || !tab.nativeTreeUri) return;
+        if (typeof window.AndroidBridge.scanPersistedFolder !== 'function') return;
+        try { window.AndroidBridge.scanPersistedFolder(tab.id, tab.nativeTreeUri, true); } catch {}
+      }
+
       function getObjectUrl(ep) {
+        if (!ep) return null;
+        if (ep.cloudUrl && ep.cloudKind === 'direct') return ep.cloudUrl;
+        if (liveNativeUrls.has(ep.id)) return liveNativeUrls.get(ep.id);
         if (!liveFiles.has(ep.id)) return null;
         if (liveObjectUrls.has(ep.id)) return liveObjectUrls.get(ep.id);
         const u = URL.createObjectURL(liveFiles.get(ep.id));
@@ -1952,6 +2118,7 @@
         ui.screen = 'course';
         saveNow();
         renderAll();
+        autoScanNativeCourse(tab);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -2247,7 +2414,7 @@
         const hasPlayer = Boolean(ui.activeEpisodeId && tab.episodes.some((e) => e.id === ui.activeEpisodeId));
         if (!hasPlayer) ui.activeEpisodeId = null;
 
-        const unlinkedCount = tab.episodes.filter((e) => !e.isDemo && !liveFiles.has(e.id)).length;
+        const unlinkedCount = tab.episodes.filter((e) => !isEpisodeLinked(e)).length;
         const linkColor = st.total === 0 ? 'var(--fg-subtle)' : (unlinkedCount === 0 ? 'var(--accent)' : 'var(--warn)');
         const linkText = st.total === 0
           ? 'لم تُضف حلقات بعد'
@@ -2301,8 +2468,12 @@
 
             <div class="linker-bar">
               <div class="linker-btns">
-                <button type="button" class="btn btn-primary btn-sm" data-action="add-files">${ICO.video} <span>إضافة فيديوهات</span></button>
-                <button type="button" class="btn btn-secondary btn-sm" data-action="add-folder">${ICO.folderPlus} <span>ربط مجلد كامل</span></button>
+                ${isNativeAndroid()
+                  ? `<button type="button" class="btn btn-primary btn-sm" data-action="add-folder">${ICO.folderPlus} <span>ربط مجلد دائم</span></button>`
+                  : `<button type="button" class="btn btn-primary btn-sm" data-action="add-files">${ICO.video} <span>إضافة فيديوهات</span></button>
+                     <button type="button" class="btn btn-secondary btn-sm" data-action="add-folder">${ICO.folderPlus} <span>ربط مجلد كامل</span></button>`
+                }
+                <button type="button" class="btn btn-secondary btn-sm" data-action="add-cloud-links">${ICO.link} <span>رابط / Drive / YouTube</span></button>
                 <button type="button" class="btn btn-secondary btn-sm" data-action="new-section">${ICO.plus} <span>قسم / ملف جديد</span></button>
               </div>
               <span class="link-status"><span class="status-dot" style="background:${linkColor}"></span><span>${escapeHtml(linkText)}</span></span>
@@ -2344,8 +2515,11 @@
             </div>
           `;
         }
-        const isLinked = ep.isDemo || liveFiles.has(ep.id);
-        const blobUrl = !ep.isDemo ? getObjectUrl(ep) : null;
+        const isEmbed = Boolean(ep.cloudUrl && (ep.cloudKind === 'youtube' || ep.cloudKind === 'gdrive'));
+        const isExternal = Boolean(ep.cloudUrl && ep.cloudKind === 'external');
+        const isNativeVideo = !ep.isDemo && !isEmbed && !isExternal;
+        const isLinked = isEpisodeLinked(ep) && !isEmbed && !isExternal;
+        const blobUrl = isNativeVideo ? getObjectUrl(ep) : null;
         const speedOptions = SPEEDS.map((s) => `<option value="${s}" ${Number(state.settings.playbackRate) === s ? 'selected' : ''}>${s}x</option>`).join('');
         const nextEp = getNextEpisode(tab, ep.id);
 
@@ -2357,6 +2531,17 @@
               <div class="demo-player-title">${escapeHtml(ep.title)}</div>
               <div id="demoTimeDisplay" class="demo-player-time">${formatTime(ep.lastTime)} / ${formatTime(ep.duration)}</div>
               <input id="demoSeekSlider" class="demo-seek" type="range" min="0" max="${ep.duration || 60}" step="1" value="${ep.lastTime || 0}" aria-label="شريط تقديم الحلقة التجريبية" />
+            </div>
+          `;
+        } else if (isEmbed) {
+          stageContent = `<iframe src="${escapeHtml(ep.cloudEmbedUrl)}" title="${escapeHtml(ep.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+        } else if (isExternal) {
+          stageContent = `
+            <div class="player-placeholder">
+              ${ICO.link}
+              <h3>رابط خارجي محفوظ بشكل دائم</h3>
+              <p>${escapeHtml(ep.cloudLabel || 'رابط فيديو')} — اضغط الزر لفتح الحلقة، وبعد الانتهاء اضغط «تم» لنقلها إلى «${WATCHED_FOLDER_NAME}».</p>
+              <button type="button" class="btn btn-primary btn-sm" data-action="open-external" data-url="${escapeHtml(ep.cloudUrl)}">${ICO.link} <span>فتح الرابط للمشاهدة</span></button>
             </div>
           `;
         } else if (blobUrl) {
@@ -2607,7 +2792,7 @@
       function buildEpisodeRowHtml(ep, showOriginalTag) {
         const isPlaying = ui.activeEpisodeId === ep.id;
         const isSelected = ui.selectedIds.has(ep.id);
-        const linked = ep.isDemo || liveFiles.has(ep.id);
+        const linked = isEpisodeLinked(ep);
         const resumePct = (!ep.watched && ep.duration > 0 && ep.lastTime > 2) ? Math.min(100, Math.round((ep.lastTime / ep.duration) * 100)) : 0;
         return `
           <div class="episode-row ${isPlaying ? 'is-playing' : ''} ${isSelected ? 'is-selected' : ''} ${ep.watched ? 'is-watched' : ''}" data-ep-row="${ep.id}">
@@ -2619,7 +2804,7 @@
               <div class="ep-title">${escapeHtml(ep.title)}</div>
               <div class="ep-meta">
                 ${showOriginalTag ? `<span class="ep-tag watched-tag" title="القسم الأصلي">${ICO.folder} ${escapeHtml(ep.originalFolder || ROOT_SECTION_NAME)}</span>` : ''}
-                ${ep.isDemo ? `<span class="ep-tag">تجريبية</span>` : (!linked ? `<span class="ep-tag" style="color:var(--warn);border-color:var(--warn)">تحتاج إعادة ربط</span>` : '')}
+                ${ep.isDemo ? `<span class="ep-tag">تجريبية</span>` : (ep.cloudUrl ? `<span class="ep-tag" style="color:var(--info);border-color:var(--info)">${escapeHtml(ep.cloudLabel || 'رابط دائم')}</span>` : (liveNativeUrls.has(ep.id) ? `<span class="ep-tag" style="color:var(--accent);border-color:var(--accent)">ربط دائم ✓</span>` : (!linked ? `<span class="ep-tag" style="color:var(--warn);border-color:var(--warn)">تحتاج إعادة ربط</span>` : '')))}
                 <span class="num" data-ep-dur="${ep.id}">${ep.duration ? formatTime(ep.duration) : '—'}</span>
                 ${ep.size ? `<span class="num">${formatBytes(ep.size)}</span>` : ''}
                 ${!ep.watched && ep.lastTime > 2 ? `<span class="num" style="color:var(--accent)">توقفت عند ${formatTime(ep.lastTime)}</span>` : ''}
@@ -2805,6 +2990,75 @@
         setTimeout(() => document.getElementById('fCourseName')?.focus(), 40);
       }
 
+      function openCloudLinksModal(tab) {
+        const sections = getAllSections(tab);
+        openModal(
+          'إضافة روابط دائمة (Drive / YouTube / رابط مباشر)',
+          `
+            <div class="note-box">
+              <strong>تُربط مرة واحدة للأبد على Android وiPhone بدون استهلاك مساحة جوالك!</strong><br/>
+              الصق رابطاً واحداً أو عدة روابط (كل رابط في سطر). ويمكنك كتابة العنوان قبل الرابط مثل:<br/>
+              <code>الدرس الأول | https://drive.google.com/file/d/...</code>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="fCloudSec">القسم / الملف الأصلي</label>
+                <input id="fCloudSec" list="cloudSecList" type="text" value="${escapeHtml(ROOT_SECTION_NAME)}" />
+                <datalist id="cloudSecList">${sections.map((s) => `<option value="${escapeHtml(s)}"></option>`).join('')}</datalist>
+              </div>
+              <div class="field">
+                <label for="fCloudLines">الروابط (YouTube أو Google Drive أو رابط mp4 مباشر)</label>
+                <textarea id="fCloudLines" rows="5" placeholder="https://youtu.be/...&#10;الدرس 2 | https://drive.google.com/file/d/.../view"></textarea>
+              </div>
+            </div>
+          `,
+          `<button type="button" class="btn btn-secondary" data-action="close-modal">إلغاء</button><button type="button" class="btn btn-primary" id="btnSaveCloudLinks">${ICO.plus} <span>إضافة الروابط</span></button>`
+        );
+        document.getElementById('btnSaveCloudLinks').onclick = () => {
+          const folder = document.getElementById('fCloudSec').value.trim() || ROOT_SECTION_NAME;
+          const lines = document.getElementById('fCloudLines').value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let added = 0;
+          for (const line of lines) {
+            let customTitle = '', rawUrl = line;
+            if (line.includes('|')) {
+              const idx = line.indexOf('|');
+              customTitle = line.slice(0, idx).trim();
+              rawUrl = line.slice(idx + 1).trim();
+            }
+            const parsed = parseCloudUrl(rawUrl);
+            if (!parsed) continue;
+            tab.episodes.push({
+              id: uid('ep'),
+              title: customTitle || parsed.defaultTitle,
+              fileName: customTitle || parsed.defaultTitle,
+              size: 0,
+              originalFolder: folder,
+              watched: false,
+              watchedAt: null,
+              lastTime: 0,
+              lastWatchedAt: null,
+              duration: 0,
+              addedAt: Date.now(),
+              isDemo: false,
+              cloudUrl: parsed.url,
+              cloudEmbedUrl: parsed.embedUrl,
+              cloudKind: parsed.kind,
+              cloudLabel: parsed.label,
+            });
+            added++;
+          }
+          if (!added) {
+            showToast('لم يُعثر على رابط صالح يبدأ بـ https://', { type: 'warn' });
+            return;
+          }
+          if (!tab.customSections) tab.customSections = [];
+          if (!tab.customSections.includes(folder)) tab.customSections.push(folder);
+          saveNow(); closeModal(); renderAll();
+          showToast(`تمت إضافة ${added} رابط دائم بنجاح.`);
+        };
+        setTimeout(() => document.getElementById('fCloudLines')?.focus(), 40);
+      }
+
       function openNewSectionModal(tab) {
         openModal(
           'إنشاء قسم / ملف افتراضي جديد',
@@ -2931,10 +3185,16 @@
           `<button type="button" class="btn btn-danger" id="btnResetAll" style="margin-inline-end:auto">${ICO.trash} <span>مسح بيانات التطبيق</span></button><button type="button" class="btn btn-secondary" data-action="close-modal">إغلاق</button>`
         );
         document.getElementById('btnExportJson').onclick = () => {
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+          const jsonStr = JSON.stringify(state, null, 2);
+          const fname = `khotaty-backup-${todayISO()}.json`;
+          if (isNativeAndroid() && typeof window.AndroidBridge.exportJson === 'function') {
+            window.AndroidBridge.exportJson(fname, jsonStr);
+            return;
+          }
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
-          a.href = url; a.download = `khotaty-backup-${todayISO()}.json`;
+          a.href = url; a.download = fname;
           document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
           showToast('تم تنزيل ملف النسخة الاحتياطية بنجاح.');
         };
@@ -3109,6 +3369,9 @@
               if (u) URL.revokeObjectURL(u);
               liveObjectUrls.delete(ep.id); liveFiles.delete(ep.id);
             }
+            if (isNativeAndroid() && tab.nativeTreeUri && typeof window.AndroidBridge.releaseFolderPermission === 'function') {
+              try { window.AndroidBridge.releaseFolderPermission(tab.nativeTreeUri); } catch {}
+            }
             DB.deleteHandle(tab.id); savedDirHandles.delete(tab.id);
             const parentId = tab.categoryId;
             state.tabs = state.tabs.filter((t) => t.id !== tab.id);
@@ -3123,6 +3386,17 @@
           case 'add-files-to-sec': triggerAddFiles(tab, target.dataset.sec, false); break;
           case 'relink-files': reconnectSavedHandle(tab); break;
           case 'new-section': if (tab) openNewSectionModal(tab); break;
+          case 'add-cloud-links': if (tab) openCloudLinksModal(tab); break;
+          case 'open-external': {
+            const url = target.dataset.url;
+            if (!url) break;
+            if (isNativeAndroid() && typeof window.AndroidBridge.openExternalUrl === 'function') {
+              window.AndroidBridge.openExternalUrl(url);
+            } else {
+              window.open(url, '_blank', 'noopener,noreferrer');
+            }
+            break;
+          }
           case 'set-view': ui.viewMode = target.dataset.view; ui.selectedIds.clear(); renderMain(); break;
           case 'watched-sec-filter': ui.watchedSectionFilter = target.dataset.sec; renderMain(); break;
           case 'toggle-folder': {
@@ -3235,10 +3509,20 @@
       }
 
       (async function init() {
-        const saved = await DB.loadState();
+        let saved = null;
+        if (isNativeAndroid() && typeof window.AndroidBridge.loadState === 'function') {
+          try {
+            const rawNative = window.AndroidBridge.loadState();
+            if (rawNative) saved = JSON.parse(rawNative);
+          } catch {}
+        }
+        if (!saved) saved = await DB.loadState();
         if (saved) state = migrateState(saved);
         ui.screen = 'categories';
         renderAll();
+        if (isNativeAndroid()) {
+          for (const t of state.tabs) autoScanNativeCourse(t);
+        }
       })();
     })();
   </script>
