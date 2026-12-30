@@ -1,0 +1,27 @@
+{
+  "name": "خطتي — متابع الكورسات المحلي",
+  "short_name": "خطتي",
+  "description": "نظّم كورساتك في تبويبات عمودية متداخلة مع مجلد تمت المشاهدة وربط محلي بدون رفع الفيديوهات أو استهلاك مساحة إضافية.",
+  "dir": "rtl",
+  "lang": "ar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0e1214",
+  "background_color": "#0e1214",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
