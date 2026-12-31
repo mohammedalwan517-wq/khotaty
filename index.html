@@ -1166,6 +1166,93 @@
       .brand-title { font-size: 1.05rem; }
     }
 
+    /* v2.0.0: Date Banner, Daily Vertical Timeline, Session Warning, Calendar & Badges */
+    .date-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px 12px; padding: 9px 14px; border-radius: var(--radius-sm);
+      background: var(--bg-elev); border: 1px solid var(--border); font-size: 0.82rem;
+    }
+    .date-strip strong { color: var(--fg); }
+    .date-strip .hijri { color: var(--accent); font-weight: 700; }
+
+    .friday-banner {
+      padding: 13px 16px; border-radius: var(--radius);
+      background: var(--info-soft); border: 1px solid var(--info);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      font-size: 0.86rem;
+    }
+    .friday-banner strong { display: block; color: var(--fg); font-size: 0.94rem; margin-bottom: 2px; }
+
+    .timeline-list { display: flex; flex-direction: column; gap: 8px; }
+    .tl-row {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tl-row.is-now { border-color: var(--accent); background: var(--accent-soft); }
+    .tl-row.is-done { opacity: 0.82; }
+    .tl-row.is-missed { border-color: var(--warn); }
+    .tl-time {
+      min-width: 72px; font-weight: 800; font-size: 0.84rem;
+      color: var(--fg); direction: ltr; unicode-bidi: isolate; text-align: center;
+      padding: 4px 8px; border-radius: 8px; background: var(--bg-elev); border: 1px solid var(--border);
+    }
+    .tl-info { flex: 1; min-width: 140px; cursor: pointer; }
+    .tl-title { font-weight: 800; font-size: 0.9rem; color: var(--fg); }
+    .tl-sub { font-size: 0.75rem; color: var(--fg-muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+    .tl-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .session-warn-bar {
+      position: absolute; inset-inline: 10px; bottom: 62px; z-index: 10;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(14, 18, 20, 0.94); border: 1.5px solid #f59e0b; color: #fef3c7;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.84rem; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .session-end-overlay {
+      position: absolute; inset: 0; z-index: 11;
+      background: rgba(8, 12, 14, 0.93); backdrop-filter: blur(6px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 18px; color: #f3f7f8; gap: 8px;
+    }
+    .session-end-overlay h3 { margin: 0; font-size: 1.05rem; }
+    .session-end-overlay p { margin: 0 0 8px; font-size: 0.84rem; color: #cbd5e1; max-width: 390px; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .cal-head { text-align: center; font-size: 0.72rem; font-weight: 700; color: var(--fg-muted); padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center;
+      font-size: 0.76rem; font-weight: 700; border: 1px solid var(--border);
+      background: var(--bg-elev); color: var(--fg-muted);
+    }
+    .cal-cell.empty { background: transparent; border-color: transparent; }
+    .cal-cell.done { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .cal-cell.friday { background: var(--info-soft); border-color: var(--info); color: var(--info); }
+    .cal-cell.frozen { background: rgba(125, 211, 252, 0.22); border-color: #7dd3fc; color: #e0f2fe; }
+    [data-theme="light"] .cal-cell.frozen { color: #0369a1; }
+    .cal-cell.today { outline: 2px solid var(--fg); outline-offset: -2px; }
+
+    .cal-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.74rem; color: var(--fg-muted); margin-top: 8px; }
+    .cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .cal-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .badges-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 480px) { .badges-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .badge-card {
+      padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--surface); text-align: center; opacity: 0.55;
+      display: flex; flex-direction: column; gap: 3px; align-items: center;
+    }
+    .badge-card.unlocked { opacity: 1; border-color: var(--accent); background: var(--accent-soft); }
+    .badge-card strong { font-size: 0.8rem; color: var(--fg); }
+    .badge-card span { font-size: 0.7rem; color: var(--fg-muted); }
+
+    .daily-note-row { display: flex; gap: 8px; align-items: center; }
+    .daily-note-row input {
+      flex: 1; min-height: 38px; padding: 0 11px; border-radius: var(--radius-sm);
+      background: var(--surface); border: 1px solid var(--border); color: var(--fg); font-size: 0.84rem;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -1189,7 +1276,7 @@
         </span>
         <span class="brand-text">
           <span class="brand-title">خطتي</span>
-          <span class="brand-sub">ربط محلي بدون استهلاك مساحة</span>
+          <span id="brandDateSub" class="brand-sub">ربط محلي بدون استهلاك مساحة</span>
         </span>
       </button>
 
@@ -1330,6 +1417,92 @@
         return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
       }
       function formatShortTimestamp(ms) { return ms ? dateFmt.format(new Date(ms)) : ''; }
+
+      function formatHijriDate(dateObj = new Date()) {
+        const offset = Number(state.settings?.hijriOffsetDays || 0);
+        const d = new Date(dateObj.getTime() + offset * 86400000);
+        try {
+          return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', {
+            day: 'numeric', month: 'long', year: 'numeric'
+          }).format(d);
+        } catch {
+          try {
+            return new Intl.DateTimeFormat('ar-u-ca-islamic-nu-latn', {
+              day: 'numeric', month: 'long', year: 'numeric'
+            }).format(d);
+          } catch { return ''; }
+        }
+      }
+
+      function formatGregorianFull(dateObj = new Date()) {
+        return new Intl.DateTimeFormat('ar-u-nu-latn', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        }).format(dateObj);
+      }
+
+      function isFridayISO(iso) { return Boolean(iso) && new Date(iso + 'T12:00:00').getDay() === 5; }
+      function isRestDayISO(iso) {
+        if (!iso) return false;
+        const day = new Date(iso + 'T12:00:00').getDay();
+        const extra = Number(state.settings?.extraRestDay ?? -1);
+        return day === 5 || (extra >= 0 && day === extra);
+      }
+      function getWeekStartSatISO(iso) {
+        const d = new Date(iso + 'T12:00:00');
+        d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+        return isoFromMs(d.getTime());
+      }
+      function addStudyDaysSkippingRest(startIso, studyDaysCount) {
+        let count = Math.max(0, Math.ceil(studyDaysCount));
+        let cur = startIso || todayISO();
+        let guard = 0;
+        while (count > 0 && guard < 1500) {
+          guard++;
+          if (!isRestDayISO(cur)) count--;
+          if (count > 0) cur = addDaysISO(cur, 1);
+        }
+        return cur;
+      }
+      function countStudyDaysBetween(startIso, endIso) {
+        if (!startIso || !endIso || endIso < startIso) return 0;
+        let cur = startIso, count = 0, guard = 0;
+        while (cur <= endIso && guard < 1500) { guard++; if (!isRestDayISO(cur)) count++; cur = addDaysISO(cur, 1); }
+        return count;
+      }
+      function formatClock12(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return '';
+        const [hStr, mStr] = hhmm.split(':');
+        const h = Number(hStr), m = Number(mStr);
+        if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm;
+        return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'م' : 'ص'}`;
+      }
+      function getEffectiveSessionMinutes(tab) {
+        const base = Number(tab?.schedule?.sessionMinutes || 0);
+        if (base <= 0) return 0;
+        let mins = base;
+        if (state.settings.lightDayDate === todayISO()) mins = Math.max(5, Math.ceil(base / 2));
+        else if (state.settings.backlogBonusDate === getWeekStartSatISO(todayISO())) mins += Number(state.settings.backlogBonusMin || 0);
+        return mins;
+      }
+      function getCourseDoneToday(tab) {
+        const today = todayISO();
+        return (tab.episodes || []).some((e) => e.watched && e.watchedAt && isoFromMs(e.watchedAt) === today)
+          || (tab.lastSessionCompletedDate === today);
+      }
+      function getCourseScheduleStatus(tab) {
+        const sch = tab.schedule;
+        if (!sch || !sch.time) return { key: 'unscheduled', label: 'غير مجدول', cls: 'badge-neutral' };
+        if (getCourseDoneToday(tab)) return { key: 'done', label: 'تم ✓', cls: 'badge-accent' };
+        if (isRestDayISO(todayISO())) return { key: 'rest', label: 'إجازة اليوم', cls: 'badge-info' };
+        const [h, m] = sch.time.split(':').map((x) => Number(x) || 0);
+        const startMin = h * 60 + m;
+        const dur = getEffectiveSessionMinutes(tab) || 15;
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        if (nowMin >= startMin - 5 && nowMin <= startMin + dur + 10) return { key: 'now', label: 'الآن ●', cls: 'badge-accent' };
+        if (nowMin < startMin) return { key: 'upcoming', label: 'قادم', cls: 'badge-info' };
+        return { key: 'missed', label: 'فات موعده', cls: 'badge-warn' };
+      }
 
       /* =====================================================================
          Icons (Clean inline SVGs — zero dependencies)
@@ -1476,13 +1649,29 @@
           pomoFocusMin: 25,
           pomoBreakMin: 5,
           pomoPauseOnBreak: true,
-          reminderEnabled: false,
+          reminderEnabled: true,
           reminderTime: '20:00',
+          reminderLeadMin: 0,
+          morningReminderEnabled: true,
+          morningReminderTime: '08:30',
+          eveningReminderEnabled: true,
+          eveningReminderTime: '21:45',
           lastReminderDate: '',
+          hijriOffsetDays: 0,
+          extraRestDay: -1,
+          lightDayDate: '',
+          backlogBonusDate: '',
+          backlogBonusMin: 0,
+          notifiedFreezes: [],
+          lastWeeklyReportWeek: '',
+          firedSlotKeys: {},
+          routineSeeded: false,
         },
-        activityLog: {}, // { 'YYYY-MM-DD': { count, seconds } }
-        categories: [],  // [{ id, name, description, color }]
-        tabs: [],        // [{ id, categoryId, name, description, color, plan, customSections, episodes }]
+        activityLog: {},
+        frozenDays: {},
+        dailyNotes: {},
+        categories: [],
+        tabs: [],
       });
 
       function migrateState(raw) {
@@ -1494,6 +1683,8 @@
           version: 2,
           settings: { ...base.settings, ...(raw.settings || {}) },
           activityLog: (raw.activityLog && typeof raw.activityLog === 'object') ? { ...raw.activityLog } : {},
+          frozenDays: (raw.frozenDays && typeof raw.frozenDays === 'object') ? { ...raw.frozenDays } : {},
+          dailyNotes: (raw.dailyNotes && typeof raw.dailyNotes === 'object') ? { ...raw.dailyNotes } : {},
           categories: Array.isArray(raw.categories) ? [...raw.categories] : [],
           tabs: Array.isArray(raw.tabs) ? raw.tabs.map((t) => ({ ...t })) : [],
         };
@@ -1571,6 +1762,10 @@
       let tempHoldRate = null;       // Temporary 2x while pressing & holding video
       let lastNon2xRate = 1;         // Remembered speed when toggling the 2x button
       let seekStreak = { dir: 0, total: 0, timer: null };
+      const sessionCtrl = {
+        tabId: null, epId: null, totalSec: 0, remainingSec: 0,
+        warnShown: false, endedOverlay: null, tickTimer: null,
+      };
       let lastSaveTimeAt = 0;
       const probeQueue = [];
       let probingCount = 0;
@@ -1730,9 +1925,9 @@
           projectedEnd = today;
         } else {
           if (goalType === 'minutes' && knownRemainingDur > 0 && knownRemainingCount === remaining) {
-            projectedEnd = addDaysISO(today, Math.max(1, Math.ceil((knownRemainingDur / 60) / goalVal)) - 1);
+            projectedEnd = addStudyDaysSkippingRest(today, Math.max(1, Math.ceil((knownRemainingDur / 60) / goalVal)));
           } else if (remaining > 0) {
-            projectedEnd = addDaysISO(today, Math.max(1, Math.ceil(remaining / goalVal)) - 1);
+            projectedEnd = addStudyDaysSkippingRest(today, Math.max(1, Math.ceil(remaining / goalVal)));
           }
 
           if (tab.plan?.startDate && tab.plan?.endDate && total > 0) {
@@ -1989,25 +2184,60 @@
         const activeDays = Object.keys(log).filter((d) => (log[d]?.count || 0) > 0).sort();
         const activeSet = new Set(activeDays);
         const today = todayISO();
-        const yesterday = addDaysISO(today, -1);
-        const doneToday = activeSet.has(today);
         const todayCount = log[today]?.count || 0;
+        const doneToday = activeSet.has(today);
 
         let current = 0;
-        let cursor = doneToday ? today : (activeSet.has(yesterday) ? yesterday : '');
-        while (cursor && activeSet.has(cursor)) {
-          current++;
-          cursor = addDaysISO(cursor, -1);
+        const usedFreezeByWeek = new Map();
+        const frozenDates = new Set();
+        let started = false;
+        let cur = today;
+        for (let i = 0; i < 180; i++) {
+          if (activeSet.has(cur)) { current++; started = true; }
+          else if (cur === today || isRestDayISO(cur)) { /* safe */ }
+          else if (started || activeDays.length > 0) {
+            const wk = getWeekStartSatISO(cur);
+            if (!activeDays.some((d) => d < cur)) break;
+            if (!usedFreezeByWeek.has(wk)) { usedFreezeByWeek.set(wk, cur); frozenDates.add(cur); }
+            else break;
+          } else break;
+          cur = addDaysISO(cur, -1);
         }
 
-        let best = 0, run = 0, prevDay = null;
-        for (const day of activeDays) {
-          if (prevDay && addDaysISO(prevDay, 1) === day) run++;
-          else run = 1;
-          if (run > best) best = run;
-          prevDay = day;
+        let freezeJustUsed = '';
+        if (!state.frozenDays || typeof state.frozenDays !== 'object') state.frozenDays = {};
+        if (!Array.isArray(state.settings.notifiedFreezes)) state.settings.notifiedFreezes = [];
+        for (const fd of frozenDates) {
+          state.frozenDays[fd] = true;
+          if (!state.settings.notifiedFreezes.includes(fd) && fd >= addDaysISO(today, -6)) {
+            freezeJustUsed = fd;
+            state.settings.notifiedFreezes.push(fd);
+          }
         }
-        return { current, best, doneToday, todayCount, totalActiveDays: activeDays.length };
+        const thisWeek = getWeekStartSatISO(today);
+        const freezeUsedThisWeek = Boolean(usedFreezeByWeek.has(thisWeek) || Object.keys(state.frozenDays).some((d) => getWeekStartSatISO(d) === thisWeek));
+
+        let best = current;
+        if (activeDays.length > 0) {
+          let run = 0, d = activeDays[0];
+          const wkFreeze = new Set();
+          while (d <= today) {
+            if (activeSet.has(d)) { run++; if (run > best) best = run; }
+            else if (d === today || isRestDayISO(d)) { /* ignore */ }
+            else {
+              const wk = getWeekStartSatISO(d);
+              if (!wkFreeze.has(wk)) wkFreeze.add(wk); else run = 0;
+            }
+            d = addDaysISO(d, 1);
+          }
+        }
+        const totalSeconds = Object.values(log).reduce((s, x) => s + (x?.seconds || 0), 0);
+        return {
+          current, best, doneToday, todayCount,
+          totalActiveDays: activeDays.length,
+          totalSeconds, freezeUsedThisWeek, freezeJustUsed,
+          perfectWeek: !freezeUsedThisWeek && activeDays.filter((d) => d >= thisWeek && d <= today).length >= 5,
+        };
       }
 
       function findContinueWatching() {
@@ -2132,35 +2362,101 @@
         updatePomoHeader();
       }
 
+      function buildAllScheduledAlarms() {
+        const alarms = [];
+        const lead = Number(state.settings.reminderLeadMin || 0);
+        if (state.settings.reminderEnabled) {
+          for (const tab of state.tabs) {
+            if (!tab.schedule?.time || tab.schedule.enabled === false) continue;
+            const [h, m] = tab.schedule.time.split(':').map((x) => Number(x) || 0);
+            let totalMin = h * 60 + m - lead;
+            if (totalMin < 0) totalMin += 1440;
+            const dur = Number(tab.schedule.sessionMinutes || 15);
+            alarms.push({
+              id: tab.id, kind: 'course',
+              hour: Math.floor(totalMin / 60), minute: totalMin % 60,
+              title: `خطتي — موعد «${tab.name}»`,
+              body: lead > 0 ? `يبدأ بعد ${lead} دقائق • المدة ${dur} دقيقة` : `حان وقت الجلسة الآن • المدة ${dur} دقيقة`,
+              tabId: tab.id,
+            });
+          }
+        }
+        if (state.settings.morningReminderEnabled) {
+          const [mh, mm] = (state.settings.morningReminderTime || '08:30').split(':').map((x) => Number(x) || 0);
+          const sched = state.tabs.filter((t) => t.schedule?.time);
+          const totalMin = sched.reduce((s, t) => s + Number(t.schedule.sessionMinutes || 0), 0);
+          alarms.push({
+            id: 'morning_summary', kind: 'morning', hour: mh, minute: mm,
+            title: 'خطتي — جدولك اليومي جاهز ☀️',
+            body: sched.length ? `لديك ${sched.length} جلسات اليوم بإجمالي ${totalMin} دقيقة (ما عدا الجمعة إجازة).` : 'افتح خطتي لإكمال خطة اليوم!',
+            tabId: '',
+          });
+        }
+        if (state.settings.eveningReminderEnabled) {
+          const [eh, em] = (state.settings.eveningReminderTime || '21:45').split(':').map((x) => Number(x) || 0);
+          alarms.push({
+            id: 'evening_summary', kind: 'evening', hour: eh, minute: em,
+            title: 'خطتي — ملخص إنجاز اليوم 🌙',
+            body: 'افتح خطتي لمراجعة ما أنجزته اليوم وما تبقى قبل النوم.',
+            tabId: '',
+          });
+        }
+        return alarms;
+      }
+
       function syncDailyReminder() {
-        const enabled = Boolean(state.settings.reminderEnabled);
-        const timeStr = state.settings.reminderTime || '20:00';
-        const parts = timeStr.split(':');
-        const hour = Math.max(0, Math.min(23, Number(parts[0]) || 20));
-        const minute = Math.max(0, Math.min(59, Number(parts[1]) || 0));
+        const alarms = buildAllScheduledAlarms();
+        if (isNativeAndroid() && typeof window.AndroidBridge.scheduleAllAlarms === 'function') {
+          try { window.AndroidBridge.scheduleAllAlarms(JSON.stringify(alarms)); return; } catch {}
+        }
         if (isNativeAndroid() && typeof window.AndroidBridge.scheduleDailyReminder === 'function') {
-          try { window.AndroidBridge.scheduleDailyReminder(hour, minute, enabled); } catch {}
+          const [h, m] = (state.settings.eveningReminderTime || '21:45').split(':').map((x) => Number(x) || 0);
+          try { window.AndroidBridge.scheduleDailyReminder(h, m, Boolean(state.settings.eveningReminderEnabled)); } catch {}
         }
       }
 
+      window.__onOpenCourseFromNotification = function(tabId) {
+        if (!tabId) return;
+        const t = state.tabs.find((x) => x.id === tabId);
+        if (t) {
+          navigateToCourse(t.id);
+          const nextEp = sortEpisodes(t.episodes.filter((e) => !e.watched), 'natural')[0];
+          if (nextEp) playEpisode(t, nextEp.id);
+        }
+      };
+
+      function fireWebNotif(title, body) {
+        showToast(`${title}: ${body}`, { duration: 7000, type: 'warn' });
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, { body, icon: './icon-192.png' });
+          }
+        } catch {}
+      }
+
       function checkWebDailyReminder() {
-        if (!state.settings.reminderEnabled || isNativeAndroid()) return;
+        if (isNativeAndroid()) return;
         const today = todayISO();
-        if (state.settings.lastReminderDate === today) return;
-        const st = computeStreakStats();
-        if (st.doneToday) return;
-        const [rh, rm] = (state.settings.reminderTime || '20:00').split(':').map((n) => Number(n) || 0);
+        if (isRestDayISO(today)) return;
+        if (!state.settings.firedSlotKeys) state.settings.firedSlotKeys = {};
         const now = new Date();
-        if (now.getHours() > rh || (now.getHours() === rh && now.getMinutes() >= rm)) {
-          state.settings.lastReminderDate = today;
-          scheduleSave();
-          const msg = 'تذكير لطيف: لم تُكمل حلقة اليوم في «خطتي» بعد — دقيقة واحدة تصنع الفرق!';
-          showToast(msg, { duration: 7000, type: 'warn' });
-          try {
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification('خطتي — تذكير الدراسة اليومي', { body: msg, icon: './icon-192.png' });
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        for (const a of buildAllScheduledAlarms()) {
+          const aMin = a.hour * 60 + a.minute;
+          const fireKey = `${today}::${a.id}`;
+          if (state.settings.firedSlotKeys[fireKey]) continue;
+          if (nowMin >= aMin && nowMin <= aMin + 3) {
+            state.settings.firedSlotKeys[fireKey] = true;
+            let body = a.body;
+            if (a.kind === 'evening') {
+              const sched = state.tabs.filter((t) => t.schedule?.time);
+              const done = sched.filter(getCourseDoneToday).map((t) => t.name);
+              const missed = sched.filter((t) => !getCourseDoneToday(t)).map((t) => t.name);
+              body = `أنجزت: ${done.length ? done.join('، ') : 'لا شيء بعد'} | متبقٍ: ${missed.length ? missed.join('، ') : 'أكملت كل شيء 🎉'}`;
             }
-          } catch {}
+            scheduleSave();
+            fireWebNotif(a.title, body);
+          }
         }
       }
 
@@ -2286,6 +2582,61 @@
       /* =====================================================================
          Player Helpers
          ===================================================================== */
+      function stopSessionTimer() {
+        if (sessionCtrl.tickTimer) { clearInterval(sessionCtrl.tickTimer); sessionCtrl.tickTimer = null; }
+      }
+      function runSessionTick() {
+        stopSessionTimer();
+        sessionCtrl.tickTimer = setInterval(() => {
+          const curEp = getActiveEpisode();
+          const curTab = getActiveTab();
+          if (!curEp || !curTab || curTab.id !== sessionCtrl.tabId) { stopSessionTimer(); return; }
+          const v = getVideoEl();
+          const playing = curEp.isDemo ? demoPlaying : Boolean(v && !v.paused && !v.ended);
+          if (!playing || sessionCtrl.endedOverlay) return;
+          sessionCtrl.remainingSec--;
+          if (sessionCtrl.remainingSec === 30 && !sessionCtrl.warnShown) {
+            sessionCtrl.warnShown = true;
+            renderPlayerOnly();
+            playGentleChime();
+          }
+          if (sessionCtrl.remainingSec <= 0) {
+            stopSessionTimer(); sessionCtrl.warnShown = false;
+            if (v && !v.paused) v.pause();
+            if (demoPlaying) stopDemoTimer();
+            playGentleChime();
+            try { if (navigator.vibrate) navigator.vibrate([150, 90, 150]); } catch {}
+            const curPos = curEp.isDemo ? (curEp.lastTime || 0) : (v && Number.isFinite(v.currentTime) ? v.currentTime : (curEp.lastTime || 0));
+            const dur = curEp.duration || (v && Number.isFinite(v.duration) ? v.duration : 0);
+            const epRem = dur > 0 ? Math.max(0, dur - curPos) : 0;
+            sessionCtrl.endedOverlay = {
+              kind: (dur > 0 && epRem > 0 && epRem < sessionCtrl.totalSec / 2) ? 'underHalf' : 'overHalf',
+              remainingEpSec: epRem,
+            };
+            curTab.lastSessionCompletedDate = todayISO();
+            saveNow(); renderPlayerOnly();
+          }
+        }, 1000);
+      }
+      function startSessionTimerFor(tab, ep) {
+        stopSessionTimer();
+        sessionCtrl.warnShown = false;
+        sessionCtrl.endedOverlay = null;
+        const mins = getEffectiveSessionMinutes(tab);
+        if (mins <= 0 || !ep) { sessionCtrl.tabId = null; sessionCtrl.epId = null; sessionCtrl.totalSec = 0; sessionCtrl.remainingSec = 0; return; }
+        sessionCtrl.tabId = tab.id; sessionCtrl.epId = ep.id;
+        sessionCtrl.totalSec = mins * 60; sessionCtrl.remainingSec = mins * 60;
+        runSessionTick();
+      }
+      function extendSessionMinutes(extraMin = 5) {
+        sessionCtrl.endedOverlay = null; sessionCtrl.warnShown = false;
+        sessionCtrl.remainingSec = Math.max(0, sessionCtrl.remainingSec) + extraMin * 60;
+        sessionCtrl.totalSec += extraMin * 60;
+        runSessionTick();
+        renderPlayerOnly();
+        startActiveMedia();
+        showToast(`تم تمديد الجلسة +${extraMin} دقائق!`);
+      }
       function stopDemoTimer() { demoPlaying = false; tempHoldRate = null; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
       function getActiveEpisode() {
         const tab = getActiveTab();
@@ -2402,6 +2753,7 @@
           }
         }
         ui.activeEpisodeId = epId; ui.playerCollapsed = false; ui.endedPromptVisible = false;
+        startSessionTimerFor(tab, tab.episodes.find((e) => e.id === epId));
         renderAll();
         startActiveMedia();
       }
@@ -2523,6 +2875,33 @@
       /* =====================================================================
          Demo Data (Matches user's exact nested English 1 / English 2 example!)
          ===================================================================== */
+      function seedUserRoutine(forceNotify = true) {
+        const today = todayISO();
+        const catSelf = { id: uid('cat'), name: 'تطوير الذات والمعرفة', description: 'جلسات يومية سريعة للإلهام والوعي', color: '#f59e0b' };
+        const catProg = { id: uid('cat'), name: 'البرمجة وتطوير المهارات', description: 'تعلّم عملي متواصل', color: '#10b981' };
+        const catEng  = { id: uid('cat'), name: 'اللغة الإنجليزية', description: 'استماع وطلاقة ومنهج متكامل', color: '#0ea5e9' };
+        const mkCourse = (catId, name, color, time, sessionMinutes, desc) => ({
+          id: uid('tab'), categoryId: catId, name, description: desc, color,
+          schedule: { time, sessionMinutes, enabled: true },
+          plan: { startDate: today, endDate: addStudyDaysSkippingRest(today, 30), goalType: 'minutes', goalValue: sessionMinutes },
+          customSections: [], episodes: [],
+        });
+        state.categories = [catSelf, catProg, catEng];
+        state.tabs = [
+          mkCourse(catSelf.id, 'الشقيري', '#f59e0b', '16:00', 10, 'جلسة يومية 4:00 م لمدة 10 دقائق'),
+          mkCourse(catSelf.id, 'دوباميكافين', '#fb923c', '16:15', 10, 'جلسة يومية 4:15 م لمدة 10 دقائق'),
+          mkCourse(catSelf.id, 'أفاتار بودكاست', '#eab308', '16:30', 15, 'جلسة يومية 4:30 م لمدة 15 دقيقة'),
+          mkCourse(catProg.id, 'أبو هدهود', '#10b981', '19:30', 25, 'جلسة يومية 7:30 م لمدة 25 دقيقة'),
+          mkCourse(catEng.id,  'أفاتار الطلاقة', '#38bdf8', '21:00', 15, 'جلسة يومية 9:00 م لمدة 15 دقيقة'),
+          mkCourse(catEng.id,  'منهج بريتش', '#0ea5e9', '21:20', 30, 'جلسة يومية 9:20 م لمدة 30 دقيقة'),
+        ];
+        state.activeCategoryId = catSelf.id;
+        state.activeTabId = null;
+        state.settings.routineSeeded = true;
+        saveNow(); syncDailyReminder(); renderAll();
+        if (forceNotify) showToast('تم إنشاء جدولك اليومي (6 كورسات • 105 د يومياً • الجمعة إجازة)!');
+      }
+
       function loadDemoData() {
         const today = todayISO();
         const catEn = {
@@ -2653,6 +3032,11 @@
       }
 
       function renderHeaderSummary() {
+        const sub = document.getElementById('brandDateSub');
+        if (sub) {
+          const hj = formatHijriDate(new Date());
+          sub.textContent = hj || formatDate(todayISO());
+        }
         const pill = document.getElementById('globalPill');
         if (!pill) return;
         let total = 0, watched = 0;
@@ -2738,7 +3122,8 @@
                 <div class="wf-item"><span class="wf-ico">${ICO.play}</span><div><strong>مشغل مدمج وتسهيل وصول</strong>استئناف تلقائي، سرعة حتى 2x، تباين عالٍ، تكبير الخط، ونسخ احتياطي.</div></div>
               </div>
               <div class="welcome-actions">
-                <button type="button" class="btn btn-primary" data-action="new-category">${ICO.plus} <span>إنشاء أول تبويب رئيسي</span></button>
+                <button type="button" class="btn btn-primary" data-action="seed-routine">${ICO.spark} <span>تشغيل جدولي اليومي (6 كورسات)</span></button>
+                <button type="button" class="btn btn-secondary" data-action="new-category">${ICO.plus} <span>إنشاء تبويب مخصص</span></button>
                 <button type="button" class="btn btn-secondary" data-action="load-demo">${ICO.spark} <span>تجربة بمثال جاهز</span></button>
               </div>
             </section>
@@ -2846,11 +3231,73 @@
           </section>
         ` : '';
 
+        const todayIso = todayISO();
+        const isRestToday = isRestDayISO(todayIso);
+        const hijriToday = formatHijriDate(new Date());
+        const gregToday = formatGregorianFull(new Date());
+        const lightActive = state.settings.lightDayDate === todayIso;
+        const scheduledTabs = state.tabs
+          .filter((t) => t.schedule?.time && t.schedule.enabled !== false)
+          .sort((a, b) => collator.compare(a.schedule.time, b.schedule.time));
+        const doneSchedCount = scheduledTabs.filter(getCourseDoneToday).length;
+        const remSchedMin = scheduledTabs.filter((t) => !getCourseDoneToday(t)).reduce((s, t) => s + getEffectiveSessionMinutes(t), 0);
+        const totalSchedMin = scheduledTabs.reduce((s, t) => s + getEffectiveSessionMinutes(t), 0);
+
+        const dateStripHtml = `<div class="date-strip"><span><strong>${escapeHtml(gregToday)}</strong></span>${hijriToday ? `<span class="hijri">${escapeHtml(hijriToday)}</span>` : ''}</div>`;
+        const fridayBannerHtml = isRestToday ? `
+          <div class="friday-banner">
+            <div><strong>${isFridayISO(todayIso) ? 'جمعة مباركة — اليوم إجازة أسبوعية 🌿' : 'اليوم يوم إجازة ثابت من خطتك 🌿'}</strong><span>سلسلتك محفوظة ولن تُرسل تذكيرات إجبارية اليوم. يمكنك دائماً المشاهدة اختيارياً متى أردت!</span></div>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="open-weekly-report">تقرير الأسبوع</button>
+          </div>` : '';
+
+        const timelineHtml = scheduledTabs.length ? `
+          <section class="daily-plan-card">
+            <div class="section-heading-row" style="gap:8px">
+              <div>
+                <h2 style="margin:0;font-size:1rem;font-weight:800">الجدول الزمني اليومي</h2>
+                <p class="section-sub num" style="margin:0">أنهيت ${doneSchedCount} من ${scheduledTabs.length} جلسات • متبقٍ ${remSchedMin} دقيقة من ${totalSchedMin} دقيقة</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button type="button" class="btn ${lightActive ? 'btn-warn' : 'btn-secondary'} btn-sm" data-action="toggle-light-day">${lightActive ? 'وضع خفيف مفعّل ✓' : 'وضع خفيف (نصف المدة)'}</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="apply-backlog">ترحيل المتراكم</button>
+              </div>
+            </div>
+            <div class="timeline-list">
+              ${scheduledTabs.map((t) => {
+                const stInfo = getCourseScheduleStatus(t);
+                const effMin = getEffectiveSessionMinutes(t);
+                return `
+                  <div class="tl-row is-${stInfo.key}">
+                    <span class="tl-time">${escapeHtml(formatClock12(t.schedule.time))}</span>
+                    <div class="tl-info" data-action="open-course" data-tab-id="${t.id}" role="button" tabindex="0">
+                      <div class="tl-title">${escapeHtml(t.name)}</div>
+                      <div class="tl-sub"><span class="badge ${stInfo.cls}">${escapeHtml(stInfo.label)}</span><span class="num">${effMin} دقيقة</span></div>
+                    </div>
+                    <div class="tl-actions">
+                      <button type="button" class="btn btn-primary btn-sm" data-action="start-scheduled-course" data-tab-id="${t.id}">${ICO.play} <span>ابدأ</span></button>
+                      <button type="button" class="btn btn-secondary btn-sm" data-action="mark-session-done" data-tab-id="${t.id}">${ICO.check}</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+            <div class="daily-note-row" style="margin-top:4px">
+              <input id="dailyNoteInput" type="text" value="${escapeHtml(state.dailyNotes?.[todayIso] || '')}" placeholder="ملاحظة اليوم: كيف كان تركيزي أو فكرة استفدت منها؟" aria-label="ملاحظة اليوم" />
+            </div>
+          </section>` : '';
+
+        if (streak.freezeJustUsed) {
+          scheduleSave();
+          setTimeout(() => showToast(`❄️ تم استخدام «تجميد الحماس» الأسبوعي تلقائياً لإنقاذ سلسلتك (${streak.freezeJustUsed})!`, { type: 'warn', duration: 6000 }), 300);
+        }
+
         main.innerHTML = `
+          ${dateStripHtml}
+          ${fridayBannerHtml}
           <div class="home-hero-grid ${cont ? 'has-both' : ''}">
             ${continueHtml}
             ${streakHtml}
           </div>
+          ${timelineHtml}
           ${dailyHtml}
           <div class="section-heading-row">
             <div>
@@ -2977,7 +3424,7 @@
           : 'لم تُحدد بعد';
         const finishTxt = st.remaining === 0 && st.total > 0
           ? 'انتهيت 🎉'
-          : (st.projectedEnd ? formatDate(st.projectedEnd) : '—');
+          : (st.projectedEnd ? `${formatDate(st.projectedEnd)} • ${formatHijriDate(new Date(st.projectedEnd + 'T12:00:00'))}` : '—');
         return `
           <div class="stat-box"><div class="stat-label">فترة الخطة</div><div class="stat-value num">${escapeHtml(dateRangeTxt)}</div></div>
           <div class="stat-box"><div class="stat-label">الهدف اليومي</div><div class="stat-value num">${escapeHtml(goalTxt)}</div></div>
@@ -3175,7 +3622,7 @@
               <button type="button" class="btn-icon" data-action="close-player" title="إغلاق المشغل" aria-label="إغلاق المشغل">${ICO.close}</button>
             </div>
           </div>
-          <div id="playerStage" class="player-stage">${stageContent}<div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${ui.touchLocked ? `<div class="touch-lock-overlay"><button type="button" class="touch-lock-btn" data-action="toggle-touch-lock">${ICO.lock} <span>مقفول — اضغط لفك القفل</span></button></div>` : ''}${endedOverlay}</div>
+          <div id="playerStage" class="player-stage">${stageContent}<div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${ui.touchLocked ? `<div class="touch-lock-overlay"><button type="button" class="touch-lock-btn" data-action="toggle-touch-lock">${ICO.lock} <span>مقفول — اضغط لفك القفل</span></button></div>` : ''}${sessionCtrl.warnShown && !sessionCtrl.endedOverlay ? `<div class="session-warn-bar" role="alert"><span>⏳ تبقّى 30 ثانية على انتهاء مدة الجلسة!</span><button type="button" class="btn btn-primary btn-sm" data-action="extend-session-5">+5 دقائق</button></div>` : ''}${sessionCtrl.endedOverlay ? `<div class="session-end-overlay" role="alertdialog"><h3>${sessionCtrl.endedOverlay.kind === 'underHalf' ? 'أنت قريب جداً من إنهاء الحلقة!' : 'انتهت مدة الجلسة المحددة ✓'}</h3><p>${sessionCtrl.endedOverlay.kind === 'underHalf' ? `المتبقي من الحلقة (${formatTime(sessionCtrl.endedOverlay.remainingEpSec)}) أقل من نصف المدة — يُنصح بإنهائها الآن ثم البدء في الحلقة التالية!` : (sessionCtrl.endedOverlay.remainingEpSec > 0 ? `المتبقي من الحلقة (${formatTime(sessionCtrl.endedOverlay.remainingEpSec)}) أكثر من نصف المدة، فتوقفنا وحفظنا الدقيقة لنكملها غداً بإذن الله.` : 'انتهت المدة المحددة وتم حفظ مكان توقفك تلقائياً.')}</p><div class="ended-btns">${sessionCtrl.endedOverlay.kind === 'underHalf' ? `<button type="button" class="btn btn-primary btn-sm" data-action="ended-done-next">تم وبدء التالية</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-action="extend-session-5">+5 دقائق</button><button type="button" class="btn btn-ghost btn-sm" style="color:#e5ecef" data-action="dismiss-session-end">حفظ وتوقف هنا</button></div></div>` : ''}${endedOverlay}</div>
           <div class="player-controls">
             <div class="player-ctrl-row">
               <div class="ctrl-group">
@@ -3686,6 +4133,10 @@
                 </div>
                 <div class="field"><label for="fGoalValue">قيمة الهدف</label><input id="fGoalValue" type="number" min="1" max="600" step="1" value="${gVal}" /></div>
               </div>
+              <div class="form-grid cols-2">
+                <div class="field"><label for="fSchTime">موعد الجلسة اليومي (اختياري)</label><input id="fSchTime" type="time" value="${escapeHtml(editTab?.schedule?.time || '')}" /></div>
+                <div class="field"><label for="fSchMin">مدة الجلسة (دقيقة)</label><input id="fSchMin" type="number" min="0" max="240" step="5" value="${Number(editTab?.schedule?.sessionMinutes || 0)}" placeholder="مثال: 10 أو 15 أو 25" /></div>
+              </div>
             </form>
           `,
           `
@@ -3709,14 +4160,17 @@
             goalType: document.getElementById('fGoalType').value,
             goalValue: Math.max(1, Number(document.getElementById('fGoalValue').value || 1)),
           };
+          const schTime = document.getElementById('fSchTime').value;
+          const schMin = Math.max(0, Number(document.getElementById('fSchMin').value || 0));
+          const schedule = schTime ? { time: schTime, sessionMinutes: schMin || 15, enabled: true } : null;
           const description = document.getElementById('fCourseDesc').value.trim();
           if (isEdit) {
             editTab.categoryId = selectedCatId;
-            editTab.name = name; editTab.description = description; editTab.color = chosenColor; editTab.plan = plan;
+            editTab.name = name; editTab.description = description; editTab.color = chosenColor; editTab.plan = plan; editTab.schedule = schedule;
             state.activeCategoryId = selectedCatId;
             showToast('تم تحديث إعدادات الكورس والخطة.');
           } else {
-            const newTab = { id: uid('tab'), categoryId: selectedCatId, name, description, color: chosenColor, plan, customSections: [], episodes: [] };
+            const newTab = { id: uid('tab'), categoryId: selectedCatId, name, description, color: chosenColor, plan, schedule, customSections: [], episodes: [] };
             state.tabs.push(newTab);
             state.activeCategoryId = selectedCatId;
             state.activeTabId = newTab.id;
@@ -3724,7 +4178,7 @@
             ui.viewMode = 'remaining'; ui.search = ''; ui.activeEpisodeId = null;
             showToast(`تم إنشاء «${name}».`);
           }
-          saveNow(); closeModal(); renderAll();
+          saveNow(); syncDailyReminder(); closeModal(); renderAll();
         };
         document.getElementById('btnSaveCourse').onclick = submit;
         document.getElementById('courseForm').onsubmit = (e) => { e.preventDefault(); submit(); };
@@ -3951,6 +4405,111 @@
         };
       }
 
+      function buildMonthlyCalendarHtml() {
+        const now = new Date();
+        const year = now.getFullYear(), month = now.getMonth();
+        const today = todayISO();
+        const firstDay = new Date(year, month, 1);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const offset = (firstDay.getDay() + 1) % 7;
+        const headers = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map((h) => `<div class="cal-head">${h}</div>`).join('');
+        let cells = '';
+        for (let i = 0; i < offset; i++) cells += `<div class="cal-cell empty"></div>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const done = (state.activityLog?.[iso]?.count || 0) > 0;
+          const frozen = Boolean(state.frozenDays?.[iso]);
+          const rest = isRestDayISO(iso);
+          const cls = done ? 'done' : (frozen ? 'frozen' : (rest ? 'friday' : ''));
+          cells += `<div class="cal-cell ${cls} ${iso === today ? 'today' : ''}" title="${iso}">${d}</div>`;
+        }
+        const mName = new Intl.DateTimeFormat('ar-u-nu-latn', { month: 'long', year: 'numeric' }).format(now);
+        return `
+          <div class="stats-chart-wrap">
+            <strong style="display:block;font-size:0.86rem;margin-bottom:8px">تقويم الالتزام — ${escapeHtml(mName)}</strong>
+            <div class="cal-grid">${headers}${cells}</div>
+            <div class="cal-legend">
+              <span><i class="cal-dot" style="background:var(--accent)"></i>مكتمل</span>
+              <span><i class="cal-dot" style="background:var(--info)"></i>الجمعة إجازة</span>
+              <span><i class="cal-dot" style="background:#7dd3fc"></i>يوم مجمّد</span>
+            </div>
+          </div>`;
+      }
+      function buildBadgesHtml(streak, totalWatched) {
+        const hours = (streak.totalSeconds || 0) / 3600;
+        const items = [
+          { title: 'بداية موفّقة', desc: 'أول حلقة مكتملة', ok: totalWatched >= 1, icon: '🌱' },
+          { title: 'أسبوع ملتزم', desc: 'سلسلة 7 أيام', ok: streak.best >= 7, icon: '🔥' },
+          { title: 'شهر انضباط', desc: 'سلسلة 30 يوماً', ok: streak.best >= 30, icon: '🏆' },
+          { title: 'أسبوع مثالي', desc: 'بدون تجميد', ok: streak.perfectWeek, icon: '💎' },
+          { title: '10 ساعات إنجاز', desc: `${hours.toFixed(1)} س مسجّلة`, ok: hours >= 10, icon: '⏱️' },
+          { title: 'مثابر يومي', desc: '10+ حلقات', ok: totalWatched >= 10, icon: '⭐' },
+        ];
+        return `<div><strong style="display:block;font-size:0.84rem;margin-bottom:6px">الأوسمة والإنجازات</strong><div class="badges-grid">${items.map((b) => `<div class="badge-card ${b.ok ? 'unlocked' : ''}"><span>${b.icon}</span><strong>${b.title}</strong><span>${b.desc}</span></div>`).join('')}</div></div>`;
+      }
+      function openWeeklyReportModal() {
+        const today = todayISO();
+        const wkStart = getWeekStartSatISO(today);
+        let wkCount = 0, wkSec = 0, wkFrozen = 0;
+        for (let i = 0; i < 7; i++) {
+          const iso = addDaysISO(wkStart, i);
+          if (iso > today) break;
+          wkCount += state.activityLog?.[iso]?.count || 0;
+          wkSec += state.activityLog?.[iso]?.seconds || 0;
+          if (state.frozenDays?.[iso]) wkFrozen++;
+        }
+        const streak = computeStreakStats();
+        openModal(
+          'تقرير إنجاز الأسبوع',
+          `<div class="plan-stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">
+            <div class="stat-box"><div class="stat-label">حلقات هذا الأسبوع</div><div class="stat-value num">${wkCount}</div></div>
+            <div class="stat-box"><div class="stat-label">الوقت المسجّل</div><div class="stat-value num">${wkSec > 0 ? formatDurationShort(wkSec) : '—'}</div></div>
+            <div class="stat-box"><div class="stat-label">السلسلة الحالية</div><div class="stat-value num">${streak.current} يوم</div></div>
+            <div class="stat-box"><div class="stat-label">درع التجميد</div><div class="stat-value num">${wkFrozen ? `مستخدم (${wkFrozen})` : 'متاح 1/1 ✓'}</div></div>
+          </div>
+          <div class="note-box">${wkCount >= 5 ? 'أسبوع ممتاز! استمر على هذا الإيقاع الهادئ والجميل مع إجازة يوم الجمعة.' : 'كل خطوة صغيرة مهمة — تذكّر أن الجمعة إجازة ولديك درع تجميد واحد أسبوعياً!'}</div>`,
+          `<button type="button" class="btn btn-primary" data-action="close-modal">إغلاق</button>`
+        );
+      }
+      function openCalculatorModal() {
+        openModal(
+          'حاسبة خطة الإكمال (مع خصم أيام الجمعة)',
+          `<div class="note-box">
+            <strong>الوضع 1 — احسب تاريخ الإنهاء (ميلادي وهجري):</strong>
+            <div class="form-grid cols-2" style="margin-top:8px">
+              <div class="field"><label for="cTotalHours">إجمالي ساعات الكورس</label><input id="cTotalHours" type="number" min="0.5" step="0.5" value="20" /></div>
+              <div class="field"><label for="cDailyMin">دقائق الدراسة اليومية</label><input id="cDailyMin" type="number" min="5" max="300" step="5" value="25" /></div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnCalcForward" style="margin-top:8px">احسب تاريخ الإنهاء</button>
+            <div id="calcForwardOut" style="margin-top:8px;font-weight:700;color:var(--accent)"></div>
+          </div>
+          <div class="note-box">
+            <strong>الوضع 2 — الحاسبة العكسية (كم دقيقة يومياً؟):</strong>
+            <div class="form-grid cols-2" style="margin-top:8px">
+              <div class="field"><label for="cRevHours">إجمالي ساعات الكورس</label><input id="cRevHours" type="number" min="0.5" step="0.5" value="20" /></div>
+              <div class="field"><label for="cTargetDate">تاريخ الإكمال المطلوب</label><input id="cTargetDate" type="date" value="${addDaysISO(todayISO(), 30)}" /></div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCalcReverse" style="margin-top:8px">احسب الدقائق المطلوبة</button>
+            <div id="calcReverseOut" style="margin-top:8px;font-weight:700;color:var(--info)"></div>
+          </div>`,
+          `<button type="button" class="btn btn-primary" data-action="close-modal">إغلاق</button>`
+        );
+        document.getElementById('btnCalcForward').onclick = () => {
+          const hrs = Math.max(0.5, Number(document.getElementById('cTotalHours').value || 1));
+          const minPerDay = Math.max(5, Number(document.getElementById('cDailyMin').value || 15));
+          const studyDays = Math.ceil((hrs * 60) / minPerDay);
+          const endIso = addStudyDaysSkippingRest(todayISO(), studyDays);
+          document.getElementById('calcForwardOut').textContent = `بعد ${studyDays} يوم دراسة (دون الجمعة): ${formatDate(endIso)} • ${formatHijriDate(new Date(endIso + 'T12:00:00'))}`;
+        };
+        document.getElementById('btnCalcReverse').onclick = () => {
+          const hrs = Math.max(0.5, Number(document.getElementById('cRevHours').value || 1));
+          const target = document.getElementById('cTargetDate').value;
+          const studyDays = countStudyDaysBetween(todayISO(), target);
+          if (studyDays <= 0) { document.getElementById('calcReverseOut').textContent = 'اختر تاريخاً مستقبلياً!'; return; }
+          document.getElementById('calcReverseOut').textContent = `تحتاج حوالي ${Math.ceil((hrs * 60) / studyDays)} دقيقة يومياً خلال ${studyDays} يوم دراسة (باستثناء الجمعة).`;
+        };
+      }
+
       function openStatsModal() {
         const range = ui.statsRange === 'month' ? 30 : 7;
         const today = todayISO();
@@ -4022,6 +4581,12 @@
                 <span>الوقت التقريبي: <strong class="num" style="color:var(--fg)">${sumSec > 0 ? formatDurationShort(sumSec) : '—'}</strong></span>
               </div>
               <svg class="stats-chart-svg" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="رسم بياني لإنجاز الحلقات">${bars}</svg>
+            </div>
+            ${buildMonthlyCalendarHtml()}
+            ${buildBadgesHtml(streak, totalWatched)}
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="open-calculator">حاسبة خطة الإكمال</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="open-weekly-report">تقرير الأسبوع</button>
             </div>
             ${catRows ? `<div style="display:flex;flex-direction:column;gap:8px"><strong style="font-size:0.84rem">توزيع الإنجاز حسب التبويبات الرئيسية (${totalWatched} حلقة مكتملة)</strong>${catRows}</div>` : ''}
           `,
@@ -4113,8 +4678,17 @@
                   <input type="checkbox" id="chkReminder" ${s.reminderEnabled ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)" />
                   <span>${ICO.bell} تفعيل تذكير يومي بموعد الدراسة</span>
                 </label>
-                <input id="fReminderTime" type="time" value="${escapeHtml(s.reminderTime || '20:00')}" style="width:130px;min-height:38px" />
+                <input id="fReminderTime" type="time" value="${escapeHtml(s.eveningReminderTime || '21:45')}" style="width:130px;min-height:38px" title="موعد الملخص المسائي" />
               </div>
+              <div class="form-grid cols-2" style="margin-top:6px">
+                <div class="field"><label for="fLeadMin">تنبيه قبل موعد كل كورس</label><select id="fLeadMin"><option value="0" ${Number(s.reminderLeadMin) === 0 ? 'selected' : ''}>عند الموعد تماماً</option><option value="5" ${Number(s.reminderLeadMin) === 5 ? 'selected' : ''}>قبل الموعد بـ 5 دقائق</option></select></div>
+                <div class="field"><label for="fMorningTime">ملخص الصباح اليومي</label><input id="fMorningTime" type="time" value="${escapeHtml(s.morningReminderTime || '08:30')}" /></div>
+              </div>
+              <div class="form-grid cols-2" style="margin-top:6px">
+                <div class="field"><label for="fHijriOffset">تعديل التاريخ الهجري</label><select id="fHijriOffset"><option value="-1" ${Number(s.hijriOffsetDays) === -1 ? 'selected' : ''}>-1 يوم</option><option value="0" ${Number(s.hijriOffsetDays) === 0 ? 'selected' : ''}>تلقائي (أم القرى)</option><option value="1" ${Number(s.hijriOffsetDays) === 1 ? 'selected' : ''}>+1 يوم</option></select></div>
+                <div class="field"><label for="fExtraRest">يوم إجازة إضافي ثابت</label><select id="fExtraRest"><option value="-1" ${Number(s.extraRestDay) === -1 ? 'selected' : ''}>مرن (تجميد تلقائي لأي يوم)</option><option value="6" ${Number(s.extraRestDay) === 6 ? 'selected' : ''}>السبت (بجانب الجمعة)</option><option value="4" ${Number(s.extraRestDay) === 4 ? 'selected' : ''}>الخميس (بجانب الجمعة)</option></select></div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="seed-routine" style="margin-top:8px">إعادة تحميل جدولي اليومي (6 كورسات)</button>
             </div>
             <div class="field">
               <label>حجم الخط</label>
@@ -4165,11 +4739,11 @@
           syncDailyReminder();
           showToast(e.target.checked ? `تم تفعيل التذكير اليومي الساعة ${state.settings.reminderTime}.` : 'تم إيقاف التذكير اليومي.');
         };
-        document.getElementById('fReminderTime').onchange = (e) => {
-          state.settings.reminderTime = e.target.value || '20:00';
-          scheduleSave();
-          syncDailyReminder();
-        };
+        document.getElementById('fReminderTime').onchange = (e) => { state.settings.eveningReminderTime = e.target.value || '21:45'; scheduleSave(); syncDailyReminder(); };
+        document.getElementById('fLeadMin').onchange = (e) => { state.settings.reminderLeadMin = Number(e.target.value || 0); scheduleSave(); syncDailyReminder(); };
+        document.getElementById('fMorningTime').onchange = (e) => { state.settings.morningReminderTime = e.target.value || '08:30'; scheduleSave(); syncDailyReminder(); };
+        document.getElementById('fHijriOffset').onchange = (e) => { state.settings.hijriOffsetDays = Number(e.target.value || 0); scheduleSave(); renderAll(); };
+        document.getElementById('fExtraRest').onchange = (e) => { state.settings.extraRestDay = Number(e.target.value); scheduleSave(); renderAll(); };
         document.querySelectorAll('[data-set-font]').forEach((b) => b.onclick = () => { state.settings.fontSize = b.dataset.setFont; applySettings(); scheduleSave(); openA11yModal(); });
         document.querySelectorAll('[data-set-comfort]').forEach((b) => b.onclick = () => { state.settings.comfort = b.dataset.setComfort; applySettings(); scheduleSave(); openA11yModal(); });
         document.getElementById('chkAutoPrompt').onchange = (e) => { state.settings.autoPromptEnd = e.target.checked; scheduleSave(); };
@@ -4211,6 +4785,12 @@
       });
 
       document.addEventListener('input', (e) => {
+        if (e.target.id === 'dailyNoteInput') {
+          if (!state.dailyNotes) state.dailyNotes = {};
+          state.dailyNotes[todayISO()] = e.target.value;
+          scheduleSave();
+          return;
+        }
         if (e.target.id === 'searchInput') {
           const val = e.target.value, pos = e.target.selectionStart;
           ui.search = val; renderMain();
@@ -4344,6 +4924,52 @@
           case 'toggle-play': togglePlayPause(); break;
           case 'toggle-2x': toggleQuick2x(); break;
           case 'open-stats': openStatsModal(); break;
+          case 'open-weekly-report': openWeeklyReportModal(); break;
+          case 'open-calculator': openCalculatorModal(); break;
+          case 'seed-routine':
+            if (state.tabs.length > 0 && !confirm('سيتم استبدال القائمة الحالية بجدولك اليومي (الشقيري، دوباميكافين، أفاتار بودكاست، أبو هدهود، أفاتار الطلاقة، منهج بريتش). متابعة؟')) break;
+            closeModal();
+            seedUserRoutine(true);
+            break;
+          case 'toggle-light-day':
+            state.settings.lightDayDate = state.settings.lightDayDate === todayISO() ? '' : todayISO();
+            scheduleSave(); renderAll();
+            showToast(state.settings.lightDayDate ? 'تم تفعيل الوضع الخفيف اليوم (نصف المدة).' : 'تمت العودة للمدة الكاملة.');
+            break;
+          case 'apply-backlog': {
+            const wk = getWeekStartSatISO(todayISO());
+            const yesterday = addDaysISO(todayISO(), -1);
+            if (isRestDayISO(yesterday)) { showToast('أمس كان يوم إجازة — لا يوجد متراكم!'); break; }
+            const sched = state.tabs.filter((t) => t.schedule?.time);
+            const missedMin = sched.filter((t) => !(t.episodes || []).some((e) => e.watched && e.watchedAt && isoFromMs(e.watchedAt) === yesterday) && t.lastSessionCompletedDate !== yesterday).reduce((s, t) => s + Number(t.schedule.sessionMinutes || 0), 0);
+            if (!missedMin) { showToast('ممتاز! لا يوجد متراكم من أمس.'); break; }
+            const remDays = Math.max(1, 6 - ((new Date().getDay() + 1) % 7));
+            const bonus = Math.min(10, Math.max(2, Math.ceil(missedMin / (remDays * Math.max(1, sched.length)))));
+            state.settings.backlogBonusDate = wk;
+            state.settings.backlogBonusMin = bonus;
+            saveNow(); renderAll();
+            showToast(`تم ترحيل المتراكم: +${bonus} دقائق فقط لكل جلسة لبقية الأسبوع!`);
+            break;
+          }
+          case 'start-scheduled-course': {
+            const tObj = state.tabs.find((x) => x.id === target.dataset.tabId);
+            if (!tObj) break;
+            navigateToCourse(tObj.id);
+            const firstUnwatched = sortEpisodes((tObj.episodes || []).filter((e) => !e.watched), 'natural')[0];
+            if (firstUnwatched) playEpisode(tObj, firstUnwatched.id);
+            break;
+          }
+          case 'mark-session-done': {
+            const tObj = state.tabs.find((x) => x.id === target.dataset.tabId);
+            if (!tObj) break;
+            tObj.lastSessionCompletedDate = todayISO();
+            recordActivity(1, Number(tObj.schedule?.sessionMinutes || 10) * 60);
+            saveNow(); renderAll();
+            showToast(`أحسنت! تم تسجيل جلسة «${tObj.name}» لليوم ✓`);
+            break;
+          }
+          case 'extend-session-5': extendSessionMinutes(5); break;
+          case 'dismiss-session-end': sessionCtrl.endedOverlay = null; renderPlayerOnly(); break;
           case 'toggle-daily-plan': ui.dailyPlanCollapsed = !ui.dailyPlanCollapsed; renderMain(); break;
           case 'continue-ep': {
             const targetTabId = target.dataset.tabId;
@@ -4475,12 +5101,22 @@
         }
         if (!saved) saved = await DB.loadState();
         if (saved) state = migrateState(saved);
+        if (state.categories.length === 0 && !state.settings.routineSeeded) {
+          seedUserRoutine(false);
+        }
         ui.screen = 'categories';
         resetPomodoro('focus');
         renderAll();
         syncDailyReminder();
         checkWebDailyReminder();
-        setInterval(checkWebDailyReminder, 60000);
+        setInterval(checkWebDailyReminder, 30000);
+        const nowD = new Date();
+        const wkKey = getWeekStartSatISO(todayISO());
+        if (state.settings.lastWeeklyReportWeek !== wkKey && ((nowD.getDay() === 4 && nowD.getHours() >= 20) || nowD.getDay() === 5)) {
+          state.settings.lastWeeklyReportWeek = wkKey;
+          scheduleSave();
+          setTimeout(openWeeklyReportModal, 1200);
+        }
         if (isNativeAndroid()) {
           for (const t of state.tabs) autoScanNativeCourse(t);
         }

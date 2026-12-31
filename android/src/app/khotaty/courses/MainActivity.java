@@ -63,6 +63,7 @@ public final class MainActivity extends Activity {
     private String pendingExportJson;
     private byte[] pendingImageBytes;
     private ValueCallback<Uri[]> fileChooserCallback;
+    private String pendingOpenTabId;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -102,6 +103,19 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
 
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (pendingOpenTabId != null && !pendingOpenTabId.isEmpty()) {
+                    final String id = pendingOpenTabId;
+                    pendingOpenTabId = null;
+                    view.postDelayed(() -> view.evaluateJavascript(
+                            "window.__onOpenCourseFromNotification && window.__onOpenCourseFromNotification(" + JSONObject.quote(id) + ");",
+                            null
+                    ), 400);
+                }
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -164,7 +178,25 @@ public final class MainActivity extends Activity {
             }
         });
 
+        if (getIntent() != null) {
+            pendingOpenTabId = getIntent().getStringExtra(ReminderReceiver.EXTRA_TAB_ID);
+        }
         webView.loadUrl(baseUrl + "index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && webView != null) {
+            final String tabId = intent.getStringExtra(ReminderReceiver.EXTRA_TAB_ID);
+            if (tabId != null && !tabId.isEmpty()) {
+                webView.evaluateJavascript(
+                        "window.__onOpenCourseFromNotification && window.__onOpenCourseFromNotification(" + JSONObject.quote(tabId) + ");",
+                        null
+                );
+            }
+        }
     }
 
     @Override
@@ -443,6 +475,57 @@ public final class MainActivity extends Activity {
                 } catch (Exception e) {
                     pendingImageBytes = null;
                     sendNativeError("تعذّر فتح نافذة حفظ الصورة.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void scheduleAllAlarms(final String alarmsJson) {
+            runOnUiThread(() -> {
+                try {
+                    AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                    if (am == null) return;
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF_PERM);
+                    }
+                    int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+
+                    // Cancel previous slot range (7700..7740)
+                    for (int code = 7700; code <= 7740; code++) {
+                        Intent cIntent = new Intent(MainActivity.this, ReminderReceiver.class);
+                        PendingIntent cPi = PendingIntent.getBroadcast(MainActivity.this, code, cIntent, flags);
+                        am.cancel(cPi);
+                    }
+
+                    JSONArray arr = new JSONArray(alarmsJson != null ? alarmsJson : "[]");
+                    for (int i = 0; i < Math.min(arr.length(), 40); i++) {
+                        JSONObject o = arr.optJSONObject(i);
+                        if (o == null) continue;
+                        int code = 7700 + i;
+                        int hour = Math.max(0, Math.min(23, o.optInt("hour", 20)));
+                        int minute = Math.max(0, Math.min(59, o.optInt("minute", 0)));
+                        Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
+                        intent.putExtra(ReminderReceiver.EXTRA_TITLE, o.optString("title", "خطتي"));
+                        intent.putExtra(ReminderReceiver.EXTRA_BODY, o.optString("body", "حان موعد الدراسة"));
+                        intent.putExtra(ReminderReceiver.EXTRA_TAB_ID, o.optString("tabId", ""));
+                        intent.putExtra(ReminderReceiver.EXTRA_KIND, o.optString("kind", "course"));
+                        intent.putExtra(ReminderReceiver.EXTRA_NOTIF_ID, code);
+                        PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, code, intent, flags);
+
+                        Calendar cal = Calendar.getInstance();
+                        cal.set(Calendar.HOUR_OF_DAY, hour);
+                        cal.set(Calendar.MINUTE, minute);
+                        cal.set(Calendar.SECOND, 0);
+                        cal.set(Calendar.MILLISECOND, 0);
+                        if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
+                            cal.add(Calendar.DAY_OF_YEAR, 1);
+                        }
+                        am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
+                    }
+                } catch (Exception e) {
+                    sendNativeError("تعذّر جدولة الإشعارات اليومية.");
                 }
             });
         }
