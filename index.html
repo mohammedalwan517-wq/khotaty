@@ -106,6 +106,32 @@
     html[data-font="large"]  { font-size: 17.5px; }
     html[data-font="xlarge"] { font-size: 20px; }
 
+    /* Accent palettes (overrides accent tokens across dark/light themes) */
+    html[data-theme="dark"][data-accent="emerald"], html[data-theme="light"][data-accent="emerald"] { }
+    html[data-theme="dark"][data-accent="blue"] {
+      --accent: #38bdf8; --accent-hover: #0ea5e9; --accent-soft: rgba(56, 189, 248, 0.15); --accent-fg: #031521; --focus-ring: #38bdf8;
+    }
+    html[data-theme="light"][data-accent="blue"] {
+      --accent: #0284c7; --accent-hover: #0369a1; --accent-soft: rgba(2, 132, 199, 0.12); --accent-fg: #ffffff; --focus-ring: #0284c7;
+    }
+    html[data-theme="dark"][data-accent="amber"] {
+      --accent: #f59e0b; --accent-hover: #d97706; --accent-soft: rgba(245, 158, 11, 0.16); --accent-fg: #1d1002; --focus-ring: #fbbf24;
+    }
+    html[data-theme="light"][data-accent="amber"] {
+      --accent: #b45309; --accent-hover: #92400e; --accent-soft: rgba(217, 119, 6, 0.12); --accent-fg: #ffffff; --focus-ring: #b45309;
+    }
+    html[data-theme="dark"][data-accent="rose"] {
+      --accent: #f43f5e; --accent-hover: #e11d48; --accent-soft: rgba(244, 63, 94, 0.16); --accent-fg: #ffffff; --focus-ring: #fb7185;
+    }
+    html[data-theme="light"][data-accent="rose"] {
+      --accent: #be123c; --accent-hover: #9f1239; --accent-soft: rgba(225, 29, 72, 0.12); --accent-fg: #ffffff; --focus-ring: #be123c;
+    }
+
+    /* Arabic font family preferences (100% offline system stacks) */
+    html[data-fontfamily="sans"] { --font-sans: "Noto Sans Arabic", "Cairo", "Tajawal", "Segoe UI", -apple-system, BlinkMacSystemFont, Tahoma, Arial, sans-serif; }
+    html[data-fontfamily="naskh"] { --font-sans: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", "Simplified Arabic", Georgia, serif; }
+    html[data-fontfamily="compact"] { --font-sans: "IBM Plex Sans Arabic", "Readex Pro", "Segoe UI", "Tahoma", system-ui, sans-serif; }
+
     :root {
       --tap: 40px;
       --pad-card: 16px;
@@ -754,7 +780,7 @@
     .episodes-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
     .folder-switcher {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px;
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius-sm); padding: 4px;
     }
@@ -1000,6 +1026,146 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
+    /* Home dashboard widgets: Streak, Continue Watching, Daily Plan */
+    .home-hero-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 680px) { .home-hero-grid.has-both { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); } }
+    .continue-card {
+      background: linear-gradient(135deg, var(--accent-soft), var(--bg-elev));
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .continue-label { font-size: 0.74rem; font-weight: 800; color: var(--accent); display: inline-flex; align-items: center; gap: 5px; }
+    .continue-title { font-weight: 800; font-size: 1rem; color: var(--fg); line-height: 1.3; }
+    .continue-sub { font-size: 0.78rem; color: var(--fg-muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+    .streak-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      cursor: pointer; text-align: start; width: 100%;
+    }
+    .streak-card:hover { border-color: var(--accent); background: var(--surface); }
+    .streak-big { font-size: 1.65rem; font-weight: 900; line-height: 1; color: var(--accent); }
+    .streak-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .streak-title { font-weight: 800; font-size: 0.92rem; color: var(--fg); }
+    .streak-sub { font-size: 0.76rem; color: var(--fg-muted); }
+
+    .daily-plan-card {
+      background: var(--bg-elev); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .daily-task-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 11px; border-radius: var(--radius-sm);
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .daily-task-info { min-width: 0; flex: 1; cursor: pointer; }
+    .daily-task-title { font-weight: 700; font-size: 0.86rem; color: var(--fg); line-height: 1.3; }
+    .daily-task-sub { font-size: 0.74rem; color: var(--fg-muted); }
+
+    /* Audio Focus Mode & Touch Lock */
+    .audio-focus-card {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 30% 20%, rgba(16,185,129,0.18), transparent 55%), #0c1012;
+      color: #f3f7f8;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center; gap: 8px;
+    }
+    .audio-focus-chip {
+      font-size: 0.72rem; padding: 3px 10px; border-radius: 999px;
+      border: 1px solid rgba(16,185,129,0.55); background: rgba(16,185,129,0.15); color: #6ee7b7;
+    }
+    .audio-focus-title { font-size: 1.05rem; font-weight: 800; max-width: 90%; }
+    .audio-focus-time { font-size: 1.3rem; font-weight: 700; color: #a7f3d0; direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+    .player-stage video.is-audio-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+    .touch-lock-overlay {
+      position: absolute; inset: 0; z-index: 12;
+      background: rgba(0, 0, 0, 0.25);
+      display: flex; align-items: flex-start; justify-content: flex-end;
+      padding: 12px;
+    }
+    .touch-lock-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 40px; padding: 0 14px; border-radius: 999px;
+      background: rgba(14, 18, 20, 0.9); border: 1.5px solid #ffd60a; color: #ffd60a;
+      font-size: 0.82rem; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+
+    /* Episode Grid Layout */
+    .folder-body.is-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .folder-body.is-grid .episode-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 12px;
+    }
+    .folder-body.is-grid .ep-top-grid {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .folder-body.is-grid .ep-actions {
+      width: 100%; justify-content: space-between;
+      padding-top: 6px; border-top: 1px solid var(--border);
+    }
+    .folder-body.is-grid .ep-done-btn,
+    .folder-body.is-grid .ep-undo-btn { flex: 1; justify-content: center; }
+
+    /* Review Later button */
+    .ep-review-btn {
+      width: calc(var(--tap) - 6px); height: calc(var(--tap) - 6px);
+      display: grid; place-items: center;
+      color: var(--fg-subtle); border-radius: 8px;
+    }
+    .ep-review-btn:hover { background: var(--bg-elev); color: var(--warn); }
+    .ep-review-btn.active { color: var(--warn); background: var(--warn-soft); border-color: var(--warn); }
+
+    /* Pomodoro header pill */
+    .pomo-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      min-height: calc(var(--tap) - 6px); padding: 0 10px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      background: var(--surface); border: 1px solid var(--border); color: var(--fg);
+      direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums;
+    }
+    .pomo-pill.running { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .pomo-pill.is-break { background: var(--info-soft); border-color: var(--info); color: var(--info); }
+
+    /* Stats SVG Chart */
+    .stats-chart-wrap {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px;
+      overflow-x: auto;
+    }
+    .stats-chart-svg { width: 100%; min-width: 280px; height: auto; display: block; }
+    .stats-cat-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+    .stats-cat-head { display: flex; justify-content: space-between; gap: 8px; }
+
+    /* Accent dot swatches */
+    .accent-swatch {
+      width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid transparent; padding: 0;
+    }
+    .accent-swatch.active { border-color: var(--fg); box-shadow: 0 0 0 2px var(--bg-elev) inset; }
+
+    @media (max-width: 560px) {
+      .folder-switcher { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .switch-btn { font-size: 0.8rem; padding: 0 8px; gap: 5px; }
+      .brand-sub { display: none; }
+      .header-inner { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+      .header-actions { gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+      .header-actions .btn-sm { padding: 0 8px; min-height: 36px; }
+      .pomo-pill { min-height: 36px; padding: 0 8px; font-size: 0.74rem; }
+      .brand-mark { width: 34px; height: 34px; }
+      .brand-title { font-size: 1.05rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -1034,7 +1200,17 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
           </svg>
-          <span>تثبيت</span>
+          <span class="hide-xs">تثبيت</span>
+        </button>
+
+        <button id="btnPomodoro" class="pomo-pill" type="button" title="مؤقت بومودورو للدراسة" aria-label="مؤقت بومودورو">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
+          <span id="pomoHeaderLabel">25:00</span>
+        </button>
+
+        <button id="btnStats" class="btn btn-secondary btn-sm" type="button" title="إحصائياتي والسلسلة اليومية" aria-label="إحصائياتي">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6" rx="1"/><rect x="12" y="7" width="3" height="10" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
+          <span class="hide-xs">إحصائياتي</span>
         </button>
 
         <button id="btnOverview" class="btn btn-secondary btn-sm" type="button" title="ملخص خطة جميع الكورسات" aria-label="ملخص الخطة">
@@ -1137,10 +1313,11 @@
         while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
         return `${val >= 10 ? Math.round(val) : val.toFixed(1)} ${units[i]}`;
       }
-      function todayISO() {
-        const d = new Date();
+      function isoFromMs(ms) {
+        const d = new Date(ms);
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
+      function todayISO() { return isoFromMs(Date.now()); }
       function addDaysISO(iso, days) {
         const base = iso ? new Date(iso + 'T12:00:00') : new Date();
         if (Number.isNaN(base.getTime())) return '';
@@ -1190,6 +1367,16 @@
         clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
         shield: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
         expand: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`,
+        bookmark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+        bookmarkFill: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+        camera: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
+        headphones: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`,
+        lock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+        unlock: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+        grid: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
+        list: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>`,
+        flame: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 4.2-2.2 6.5-2.2 6.5S8.7 7.1 8.5 5.4C5.6 7.8 4 11 4 14a8 8 0 0 0 16 0c0-4.9-3.6-8.9-8-12zm0 18a4 4 0 0 1-4-4c0-1.9 1.1-3.3 2.3-4.6.3 1.2 1 2 1 2s1.8-1.2 2.2-3.4C15.1 11.7 16 13.7 16 16a4 4 0 0 1-4 4z"/></svg>`,
+        bell: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
       };
 
       /* =====================================================================
@@ -1279,13 +1466,23 @@
         activeTabId: null,
         settings: {
           theme: 'dark',
+          accent: 'emerald',      // 'emerald' | 'blue' | 'amber' | 'rose'
+          fontFamily: 'sans',     // 'sans' | 'naskh' | 'compact'
           fontSize: 'normal',
           comfort: 'normal',
+          layoutMode: 'list',     // 'list' | 'grid'
           playbackRate: 1,
           autoPromptEnd: true,
+          pomoFocusMin: 25,
+          pomoBreakMin: 5,
+          pomoPauseOnBreak: true,
+          reminderEnabled: false,
+          reminderTime: '20:00',
+          lastReminderDate: '',
         },
-        categories: [], // [{ id, name, description, color }]
-        tabs: [],       // [{ id, categoryId, name, description, color, plan, customSections, episodes }]
+        activityLog: {}, // { 'YYYY-MM-DD': { count, seconds } }
+        categories: [],  // [{ id, name, description, color }]
+        tabs: [],        // [{ id, categoryId, name, description, color, plan, customSections, episodes }]
       });
 
       function migrateState(raw) {
@@ -1296,9 +1493,23 @@
           ...raw,
           version: 2,
           settings: { ...base.settings, ...(raw.settings || {}) },
+          activityLog: (raw.activityLog && typeof raw.activityLog === 'object') ? { ...raw.activityLog } : {},
           categories: Array.isArray(raw.categories) ? [...raw.categories] : [],
           tabs: Array.isArray(raw.tabs) ? raw.tabs.map((t) => ({ ...t })) : [],
         };
+        // Seed activity log from historical watchedAt timestamps if empty
+        if (Object.keys(merged.activityLog).length === 0) {
+          for (const t of merged.tabs) {
+            for (const e of t.episodes || []) {
+              if (e.watched && e.watchedAt) {
+                const iso = isoFromMs(e.watchedAt);
+                if (!merged.activityLog[iso]) merged.activityLog[iso] = { count: 0, seconds: 0 };
+                merged.activityLog[iso].count += 1;
+                merged.activityLog[iso].seconds += Math.round(e.duration || 0);
+              }
+            }
+          }
+        }
         // Backward compatibility: if old flat tabs exist without categories, wrap them automatically!
         if (merged.tabs.length > 0 && merged.categories.length === 0) {
           const defCat = {
@@ -1338,8 +1549,21 @@
         activeEpisodeId: null,
         playerCollapsed: false,
         endedPromptVisible: false,
+        audioMode: false,
+        touchLocked: false,
+        statsRange: 'week', // 'week' | 'month'
+        dailyPlanCollapsed: false,
         pendingTargetFolder: null,
         pendingActionType: null,
+      };
+
+      // Pomodoro runtime state
+      const pomo = {
+        mode: 'focus', // 'focus' | 'break'
+        remainingSec: 25 * 60,
+        running: false,
+        timer: null,
+        completedToday: 0,
       };
 
       let demoTimer = null;
@@ -1423,6 +1647,8 @@
       function applySettings() {
         const s = state.settings;
         document.documentElement.setAttribute('data-theme', s.theme || 'dark');
+        document.documentElement.setAttribute('data-accent', s.accent || 'emerald');
+        document.documentElement.setAttribute('data-fontfamily', s.fontFamily || 'sans');
         document.documentElement.setAttribute('data-font', s.fontSize || 'normal');
         document.documentElement.setAttribute('data-comfort', s.comfort || 'normal');
         const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -1750,12 +1976,241 @@
       /* =====================================================================
          Episode Actions
          ===================================================================== */
+      function recordActivity(deltaCount, deltaSec = 0) {
+        if (!state.activityLog || typeof state.activityLog !== 'object') state.activityLog = {};
+        const key = todayISO();
+        if (!state.activityLog[key]) state.activityLog[key] = { count: 0, seconds: 0 };
+        state.activityLog[key].count = Math.max(0, (state.activityLog[key].count || 0) + deltaCount);
+        state.activityLog[key].seconds = Math.max(0, (state.activityLog[key].seconds || 0) + Math.round(deltaSec || 0));
+      }
+
+      function computeStreakStats() {
+        const log = state.activityLog || {};
+        const activeDays = Object.keys(log).filter((d) => (log[d]?.count || 0) > 0).sort();
+        const activeSet = new Set(activeDays);
+        const today = todayISO();
+        const yesterday = addDaysISO(today, -1);
+        const doneToday = activeSet.has(today);
+        const todayCount = log[today]?.count || 0;
+
+        let current = 0;
+        let cursor = doneToday ? today : (activeSet.has(yesterday) ? yesterday : '');
+        while (cursor && activeSet.has(cursor)) {
+          current++;
+          cursor = addDaysISO(cursor, -1);
+        }
+
+        let best = 0, run = 0, prevDay = null;
+        for (const day of activeDays) {
+          if (prevDay && addDaysISO(prevDay, 1) === day) run++;
+          else run = 1;
+          if (run > best) best = run;
+          prevDay = day;
+        }
+        return { current, best, doneToday, todayCount, totalActiveDays: activeDays.length };
+      }
+
+      function findContinueWatching() {
+        let best = null;
+        for (const tab of state.tabs) {
+          for (const ep of tab.episodes || []) {
+            if (ep.watched) continue;
+            if (!ep.lastWatchedAt && !(ep.lastTime > 2)) continue;
+            if (!best || (ep.lastWatchedAt || 0) > (best.ep.lastWatchedAt || 0)) {
+              best = { tab, ep };
+            }
+          }
+        }
+        return best;
+      }
+
+      function computeDailyTasks() {
+        const today = todayISO();
+        const tasks = [];
+        for (const tab of state.tabs) {
+          const remaining = sortEpisodes((tab.episodes || []).filter((e) => !e.watched), 'natural');
+          if (!remaining.length) continue;
+          const watchedTodayCount = (tab.episodes || []).filter((e) => e.watched && e.watchedAt && isoFromMs(e.watchedAt) === today).length;
+          const goalType = tab.plan?.goalType || 'episodes';
+          const goalVal = Math.max(1, Number(tab.plan?.goalValue || 2));
+          let needed = 0;
+          if (goalType === 'minutes') {
+            const watchedTodaySec = (tab.episodes || [])
+              .filter((e) => e.watched && e.watchedAt && isoFromMs(e.watchedAt) === today)
+              .reduce((s, e) => s + (e.duration || 600), 0);
+            const targetSec = goalVal * 60;
+            let remSec = Math.max(0, targetSec - watchedTodaySec);
+            for (const ep of remaining) {
+              if (remSec <= 0) break;
+              tasks.push({ tab, ep });
+              remSec -= (ep.duration || 900);
+              if (tasks.filter((x) => x.tab.id === tab.id).length >= 3) break;
+            }
+          } else {
+            needed = Math.max(0, Math.min(3, Math.ceil(goalVal - watchedTodayCount)));
+            for (let i = 0; i < needed && i < remaining.length; i++) {
+              tasks.push({ tab, ep: remaining[i] });
+            }
+          }
+        }
+        return tasks.slice(0, 8);
+      }
+
+      function playGentleChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const notes = [523.25, 659.25, 783.99];
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine'; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.12 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.42);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.12);
+            osc.stop(ctx.currentTime + i * 0.12 + 0.45);
+          });
+        } catch {}
+      }
+
+      function updatePomoHeader() {
+        const el = document.getElementById('pomoHeaderLabel');
+        const btn = document.getElementById('btnPomodoro');
+        if (el) el.textContent = formatTime(pomo.remainingSec);
+        if (btn) {
+          btn.classList.toggle('running', pomo.running && pomo.mode === 'focus');
+          btn.classList.toggle('is-break', pomo.mode === 'break');
+        }
+        const big = document.getElementById('pomoModalTime');
+        if (big) big.textContent = formatTime(pomo.remainingSec);
+      }
+
+      function startStopPomodoro() {
+        if (pomo.running) {
+          pomo.running = false;
+          clearInterval(pomo.timer); pomo.timer = null;
+          updatePomoHeader();
+          return;
+        }
+        pomo.running = true;
+        updatePomoHeader();
+        pomo.timer = setInterval(() => {
+          if (pomo.remainingSec > 0) {
+            pomo.remainingSec--;
+            updatePomoHeader();
+            return;
+          }
+          clearInterval(pomo.timer); pomo.timer = null; pomo.running = false;
+          playGentleChime();
+          try { if (navigator.vibrate) navigator.vibrate([120, 80, 120]); } catch {}
+          if (pomo.mode === 'focus') {
+            pomo.completedToday++;
+            pomo.mode = 'break';
+            pomo.remainingSec = Math.max(1, Number(state.settings.pomoBreakMin || 5)) * 60;
+            if (state.settings.pomoPauseOnBreak) {
+              const v = getVideoEl(); if (v && !v.paused) v.pause();
+              if (demoPlaying) stopDemoTimer();
+            }
+            showToast('أحسنت! انتهت جلسة التركيز — خذ استراحة قصيرة ☕', { duration: 6000 });
+          } else {
+            pomo.mode = 'focus';
+            pomo.remainingSec = Math.max(1, Number(state.settings.pomoFocusMin || 25)) * 60;
+            showToast('انتهت الاستراحة! جاهز لجلسة تركيز جديدة 🚀', { duration: 6000 });
+          }
+          updatePomoHeader();
+        }, 1000);
+      }
+
+      function resetPomodoro(mode = 'focus') {
+        clearInterval(pomo.timer); pomo.timer = null; pomo.running = false;
+        pomo.mode = mode;
+        const mins = mode === 'break' ? Number(state.settings.pomoBreakMin || 5) : Number(state.settings.pomoFocusMin || 25);
+        pomo.remainingSec = Math.max(1, mins) * 60;
+        updatePomoHeader();
+      }
+
+      function syncDailyReminder() {
+        const enabled = Boolean(state.settings.reminderEnabled);
+        const timeStr = state.settings.reminderTime || '20:00';
+        const parts = timeStr.split(':');
+        const hour = Math.max(0, Math.min(23, Number(parts[0]) || 20));
+        const minute = Math.max(0, Math.min(59, Number(parts[1]) || 0));
+        if (isNativeAndroid() && typeof window.AndroidBridge.scheduleDailyReminder === 'function') {
+          try { window.AndroidBridge.scheduleDailyReminder(hour, minute, enabled); } catch {}
+        }
+      }
+
+      function checkWebDailyReminder() {
+        if (!state.settings.reminderEnabled || isNativeAndroid()) return;
+        const today = todayISO();
+        if (state.settings.lastReminderDate === today) return;
+        const st = computeStreakStats();
+        if (st.doneToday) return;
+        const [rh, rm] = (state.settings.reminderTime || '20:00').split(':').map((n) => Number(n) || 0);
+        const now = new Date();
+        if (now.getHours() > rh || (now.getHours() === rh && now.getMinutes() >= rm)) {
+          state.settings.lastReminderDate = today;
+          scheduleSave();
+          const msg = 'تذكير لطيف: لم تُكمل حلقة اليوم في «خطتي» بعد — دقيقة واحدة تصنع الفرق!';
+          showToast(msg, { duration: 7000, type: 'warn' });
+          try {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('خطتي — تذكير الدراسة اليومي', { body: msg, icon: './icon-192.png' });
+            }
+          } catch {}
+        }
+      }
+
+      function captureVideoScreenshot(ep) {
+        const v = getVideoEl();
+        if (!v || v.readyState < 2) {
+          showToast('شغّل الفيديو المحلي أولاً لأخذ لقطة شاشة من اللحظة الحالية.', { type: 'warn' });
+          return;
+        }
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = v.videoWidth || 1280;
+          canvas.height = v.videoHeight || 720;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+          // Subtle timestamp badge in bottom corner
+          const stamp = `${ep.title} • ${formatTime(v.currentTime)}`;
+          ctx.font = `bold ${Math.max(18, Math.round(canvas.height * 0.032))}px sans-serif`;
+          const pad = 16;
+          const textW = Math.min(canvas.width - 40, ctx.measureText(stamp).width + pad * 2);
+          const boxH = Math.max(38, Math.round(canvas.height * 0.065));
+          ctx.fillStyle = 'rgba(14, 18, 20, 0.72)';
+          ctx.fillRect(20, canvas.height - boxH - 20, textW, boxH);
+          ctx.fillStyle = '#eef3f6';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(stamp, 20 + pad, canvas.height - 20 - boxH / 2, canvas.width - 72);
+
+          const dataUrl = canvas.toDataURL('image/png');
+          const fname = `khotaty-${formatTime(v.currentTime).replace(/:/g, '-')}.png`;
+          if (isNativeAndroid() && typeof window.AndroidBridge.saveImageDataUrl === 'function') {
+            window.AndroidBridge.saveImageDataUrl(fname, dataUrl);
+            showToast('اختر مكان حفظ لقطة الشاشة على جوالك.');
+            return;
+          }
+          const a = document.createElement('a');
+          a.href = dataUrl; a.download = fname;
+          document.body.appendChild(a); a.click(); a.remove();
+          showToast('تم حفظ لقطة الشاشة بنجاح 📸');
+        } catch {
+          showToast('تعذّر التقاط الصورة (الفيديو محمي أو من مصدر خارجي).', { type: 'warn' });
+        }
+      }
+
       function markEpisodeWatched(tab, epId, watched, opts = {}) {
         const ep = tab.episodes.find((e) => e.id === epId);
         if (!ep || ep.watched === watched) return;
         const prevWatched = ep.watched, prevWatchedAt = ep.watchedAt;
         ep.watched = watched;
         ep.watchedAt = watched ? Date.now() : null;
+        recordActivity(watched ? 1 : -1, watched ? (ep.duration || 0) : -(ep.duration || 0));
         if (watched && ep.duration > 0 && ep.lastTime >= ep.duration - 2) ep.lastTime = 0;
         ui.endedPromptVisible = false;
         saveNow();
@@ -1772,7 +2227,7 @@
               : `أُعيدت «${ep.title}» إلى مجلد «${ep.originalFolder || ROOT_SECTION_NAME}».`,
             {
               type: 'success', undoLabel: 'تراجع',
-              onUndo: () => { ep.watched = prevWatched; ep.watchedAt = prevWatchedAt; saveNow(); renderAll(); },
+              onUndo: () => { ep.watched = prevWatched; ep.watchedAt = prevWatchedAt; recordActivity(watched ? -1 : 1, watched ? -(ep.duration || 0) : (ep.duration || 0)); saveNow(); renderAll(); },
             }
           );
         }
@@ -1783,7 +2238,7 @@
         if (!targets.length) return;
         const snapshot = targets.map((e) => ({ id: e.id, watched: e.watched, watchedAt: e.watchedAt }));
         const now = Date.now();
-        for (const e of targets) { e.watched = watched; e.watchedAt = watched ? now : null; }
+        for (const e of targets) { e.watched = watched; e.watchedAt = watched ? now : null; recordActivity(watched ? 1 : -1, watched ? (e.duration || 0) : -(e.duration || 0)); }
         ui.selectedIds.clear(); ui.bulkMode = false;
         saveNow(); renderAll();
         showToast(
@@ -2338,7 +2793,65 @@
           `;
         }).join('');
 
+        const cont = findContinueWatching();
+        const streak = computeStreakStats();
+        const dailyTasks = computeDailyTasks();
+
+        const continueHtml = cont ? `
+          <div class="continue-card">
+            <span class="continue-label">${ICO.play} <span>أكمل من حيث توقفت</span></span>
+            <div>
+              <div class="continue-title">${escapeHtml(cont.ep.title)}</div>
+              <div class="continue-sub">
+                <span>${escapeHtml(cont.tab.name)}</span>
+                ${cont.ep.lastTime > 2 ? `<span class="num">توقفت عند ${formatTime(cont.ep.lastTime)}</span>` : ''}
+              </div>
+            </div>
+            ${cont.ep.duration > 0 && cont.ep.lastTime > 2 ? `<div class="progress-track" style="height:6px"><div class="progress-fill" style="width:${Math.min(100, Math.round((cont.ep.lastTime / cont.ep.duration) * 100))}%"></div></div>` : ''}
+            <div>
+              <button type="button" class="btn btn-primary btn-sm" data-action="continue-ep" data-tab-id="${cont.tab.id}" data-ep-id="${cont.ep.id}">${ICO.play} <span>متابعة الآن</span></button>
+            </div>
+          </div>
+        ` : '';
+
+        const streakHtml = `
+          <button type="button" class="streak-card" data-action="open-stats" title="اضغط لعرض الإحصائيات الأسبوعية والشهرية">
+            <div class="streak-info">
+              <span class="streak-title" style="display:flex;align-items:center;gap:6px"><span style="color:var(--warn)">${ICO.flame}</span> سلسلة الالتزام اليومي</span>
+              <span class="streak-sub">${streak.doneToday ? `رائع! أنجزت اليوم ${streak.todayCount} حلقة ✓` : 'أنجز حلقة واحدة اليوم لتحافظ على سلسلتك'}</span>
+              <span class="streak-sub num">أفضل سلسلة: ${streak.best} يوم • اضغط للإحصائيات</span>
+            </div>
+            <div class="streak-big num">${streak.current}</div>
+          </button>
+        `;
+
+        const dailyHtml = dailyTasks.length > 0 ? `
+          <section class="daily-plan-card">
+            <div class="section-heading-row" style="gap:8px">
+              <div>
+                <h2 style="margin:0;font-size:1rem;font-weight:800">مهام اليوم (${dailyTasks.length})</h2>
+                <p class="section-sub" style="margin:0">الحلقات المقترحة اليوم حسب خطتك وأهداف كورساتك.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" data-action="toggle-daily-plan">${ui.dailyPlanCollapsed ? 'إظهار' : 'إخفاء'}</button>
+            </div>
+            ${ui.dailyPlanCollapsed ? '' : dailyTasks.map(({ tab, ep }) => `
+              <div class="daily-task-row">
+                <div class="daily-task-info" data-action="continue-ep" data-tab-id="${tab.id}" data-ep-id="${ep.id}" role="button" tabindex="0">
+                  <div class="daily-task-title">${escapeHtml(ep.title)}</div>
+                  <div class="daily-task-sub">${escapeHtml(tab.name)}${ep.duration ? ` • ${formatTime(ep.duration)}` : ''}</div>
+                </div>
+                <button type="button" class="ep-done-btn" data-action="daily-mark-done" data-tab-id="${tab.id}" data-ep-id="${ep.id}">${ICO.check} <span>تم</span></button>
+              </div>
+            `).join('')}
+          </section>
+        ` : '';
+
         main.innerHTML = `
+          <div class="home-hero-grid ${cont ? 'has-both' : ''}">
+            ${continueHtml}
+            ${streakHtml}
+          </div>
+          ${dailyHtml}
           <div class="section-heading-row">
             <div>
               <h1>التبويبات الرئيسية</h1>
@@ -2610,7 +3123,17 @@
             </div>
           `;
         } else if (blobUrl) {
-          stageContent = `<video id="courseVideoEl" controls playsinline preload="metadata" src="${blobUrl}"></video>`;
+          stageContent = `
+            <video id="courseVideoEl" class="${ui.audioMode ? 'is-audio-hidden' : ''}" controls playsinline preload="metadata" src="${blobUrl}"></video>
+            ${ui.audioMode ? `
+              <div class="audio-focus-card">
+                <span class="audio-focus-chip">${ICO.headphones} وضع التركيز / الصوت فقط</span>
+                <div class="audio-focus-title">${escapeHtml(ep.title)}</div>
+                <div id="audioTimeDisplay" class="audio-focus-time">${formatTime(ep.lastTime)} / ${formatTime(ep.duration)}</div>
+                <span style="font-size:0.78rem;color:#9eb0bb">استهلاك بطارية أقل • الصوت مستمر في الخلفية</span>
+              </div>
+            ` : ''}
+          `;
         } else {
           stageContent = `
             <div class="player-placeholder">
@@ -2652,7 +3175,7 @@
               <button type="button" class="btn-icon" data-action="close-player" title="إغلاق المشغل" aria-label="إغلاق المشغل">${ICO.close}</button>
             </div>
           </div>
-          <div id="playerStage" class="player-stage">${stageContent}<div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${endedOverlay}</div>
+          <div id="playerStage" class="player-stage">${stageContent}<div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${ui.touchLocked ? `<div class="touch-lock-overlay"><button type="button" class="touch-lock-btn" data-action="toggle-touch-lock">${ICO.lock} <span>مقفول — اضغط لفك القفل</span></button></div>` : ''}${endedOverlay}</div>
           <div class="player-controls">
             <div class="player-ctrl-row">
               <div class="ctrl-group">
@@ -2667,6 +3190,9 @@
               <div class="ctrl-group">
                 <button id="btnToggle2x" type="button" class="btn btn-secondary btn-sm btn-2x-toggle ${Number(state.settings.playbackRate) === 2 ? 'active' : ''}" data-action="toggle-2x" aria-pressed="${Number(state.settings.playbackRate) === 2 ? 'true' : 'false'}" title="تبديل سريع إلى سرعة 2×" ${isLinked ? '' : 'disabled'}>×2</button>
                 <select id="speedSelect" class="speed-select" aria-label="سرعة التشغيل">${speedOptions}</select>
+                ${!ep.isDemo && isNativeVideo && isLinked ? `<button type="button" class="btn-icon ${ui.audioMode ? 'btn-primary' : ''}" data-action="toggle-audio-mode" title="وضع التركيز / الصوت فقط" aria-label="وضع الصوت فقط">${ICO.headphones}</button>` : ''}
+                ${!ep.isDemo && isNativeVideo && isLinked ? `<button type="button" class="btn-icon" data-action="capture-screenshot" title="التقاط صورة من اللحظة الحالية" aria-label="لقطة شاشة">${ICO.camera}</button>` : ''}
+                <button type="button" class="btn-icon ${ui.touchLocked ? 'btn-warn' : ''}" data-action="toggle-touch-lock" title="قفل اللمس لمنع الضغط بالخطأ" aria-label="قفل اللمس">${ui.touchLocked ? ICO.unlock : ICO.lock}</button>
                 ${!ep.isDemo && document.pictureInPictureEnabled ? `<button type="button" class="btn-icon" data-action="toggle-pip" title="صورة داخل صورة" aria-label="صورة داخل صورة">${ICO.pip}</button>` : ''}
                 <button type="button" class="btn-icon" data-action="toggle-full" title="ملء الشاشة (F)" aria-label="ملء الشاشة">${ICO.full}</button>
               </div>
@@ -2676,6 +3202,9 @@
                 ? `<button type="button" class="btn btn-secondary player-done-btn" data-action="toggle-ep-watched" data-ep-id="${ep.id}">${ICO.undo} <span>إعادة إلى «${escapeHtml(ep.originalFolder || ROOT_SECTION_NAME)}»</span></button>`
                 : `<button type="button" class="btn btn-primary player-done-btn" data-action="toggle-ep-watched" data-ep-id="${ep.id}" data-auto-next="1">${ICO.check} <span>تم — نقل إلى «${WATCHED_FOLDER_NAME}»</span></button>`
               }
+              <button type="button" class="btn ${ep.reviewLater ? 'btn-warn' : 'btn-secondary'} btn-sm" data-action="toggle-review" data-ep-id="${ep.id}">
+                ${ep.reviewLater ? ICO.bookmarkFill : ICO.bookmark} <span>${ep.reviewLater ? 'في المراجعة' : 'للمراجعة لاحقاً'}</span>
+              </button>
             </div>
           </div>
         `;
@@ -2687,7 +3216,7 @@
         const seekPill = document.getElementById('seekFeedbackPill');
         if (!stage || !ep) return;
         const isEmbed = Boolean(ep.cloudUrl && (ep.cloudKind === 'youtube' || ep.cloudKind === 'gdrive' || ep.cloudKind === 'external'));
-        if (isEmbed) return;
+        if (isEmbed || ui.touchLocked) return;
 
         let holdTimer = null;
         let holdActive = false;
@@ -2839,6 +3368,8 @@
           if (Number.isFinite(v.currentTime)) { ep.lastTime = v.currentTime; ep.lastWatchedAt = Date.now(); saveNow(); }
         });
         v.addEventListener('timeupdate', () => {
+          const audT = document.getElementById('audioTimeDisplay');
+          if (audT && Number.isFinite(v.currentTime)) audT.textContent = `${formatTime(v.currentTime)} / ${formatTime(v.duration || ep.duration || 0)}`;
           if (Date.now() - lastSaveTimeAt > 3000 && Number.isFinite(v.currentTime)) {
             lastSaveTimeAt = Date.now(); ep.lastTime = v.currentTime; ep.lastWatchedAt = Date.now(); scheduleSave();
           }
@@ -2858,6 +3389,7 @@
           || (e.originalFolder || '').toLowerCase().includes(q);
         const watchedAll = tab.episodes.filter((e) => e.watched);
         const remainingAll = tab.episodes.filter((e) => !e.watched);
+        const reviewAll = tab.episodes.filter((e) => e.reviewLater);
 
         const switcherHtml = `
           <div class="folder-switcher" role="tablist" aria-label="عرض مجلدات الكورس">
@@ -2866,6 +3398,9 @@
             </button>
             <button type="button" role="tab" aria-selected="${ui.viewMode === 'watched'}" class="switch-btn is-watched-tab ${ui.viewMode === 'watched' ? 'active' : ''}" data-action="set-view" data-view="watched">
               ${ICO.folderCheck} <span>${WATCHED_FOLDER_NAME}</span> <span class="switch-count">${watchedAll.length}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="${ui.viewMode === 'review'}" class="switch-btn ${ui.viewMode === 'review' ? 'active' : ''}" data-action="set-view" data-view="review">
+              ${ICO.bookmark} <span>للمراجعة</span> <span class="switch-count">${reviewAll.length}</span>
             </button>
             <button type="button" role="tab" aria-selected="${ui.viewMode === 'all'}" class="switch-btn ${ui.viewMode === 'all' ? 'active' : ''}" data-action="set-view" data-view="all">
               <span>الكل</span> <span class="switch-count">${tab.episodes.length}</span>
@@ -2886,6 +3421,9 @@
               <option value="recent" ${ui.sortBy === 'recent' ? 'selected' : ''}>آخر مشاهدة</option>
               <option value="added" ${ui.sortBy === 'added' ? 'selected' : ''}>الأحدث إضافة</option>
             </select>
+            <button type="button" class="btn-icon" data-action="toggle-layout" title="${state.settings.layoutMode === 'grid' ? 'عرض كقائمة مدمجة' : 'عرض كبطاقات (Grid)'}" aria-label="تبديل نمط العرض">
+              ${state.settings.layoutMode === 'grid' ? ICO.list : ICO.grid}
+            </button>
             <button type="button" class="btn ${ui.bulkMode ? 'btn-primary' : 'btn-secondary'} btn-sm" data-action="toggle-bulk" aria-pressed="${ui.bulkMode}">
               ${ICO.checklist} <span>تحديد متعدد</span>
             </button>
@@ -2937,6 +3475,11 @@
               }
             }
           }
+        } else if (ui.viewMode === 'review') {
+          const filtered = sortEpisodes(reviewAll.filter(matchSearch));
+          bodyHtml = reviewAll.length === 0
+            ? `<div class="empty-list"><strong>قائمة «للمراجعة لاحقاً» فارغة</strong><span>اضغط أيقونة العلامة المرجعية على أي حلقة (حتى بعد نقلها لـ «تمت المشاهدة») لإضافتها هنا.</span></div>`
+            : buildFolderGroupHtml(tab, 'حلقات للمراجعة لاحقاً', filtered, false);
         } else if (ui.viewMode === 'watched') {
           const watchedSections = [...new Set(watchedAll.map((e) => e.originalFolder || ROOT_SECTION_NAME))].sort((a, b) => collator.compare(a, b));
           if (ui.watchedSectionFilter !== '__ALL__' && !watchedSections.includes(ui.watchedSectionFilter)) ui.watchedSectionFilter = '__ALL__';
@@ -2981,7 +3524,7 @@
               <span class="folder-title-wrap">${isWatchedFolder ? ICO.folderCheck : ICO.folder}<span class="folder-name">${escapeHtml(folderName)}</span></span>
               <span class="folder-meta">${totalDur > 0 ? `<span class="num">${formatDurationShort(totalDur)}</span>` : ''}<span class="num">${items.length} حلقة</span>${collapsed ? ICO.chevDown : ICO.chevUp}</span>
             </button>
-            ${collapsed ? '' : `<div class="folder-body">${rowsHtml}</div>`}
+            ${collapsed ? '' : `<div class="folder-body ${state.settings.layoutMode === 'grid' ? 'is-grid' : ''}">${rowsHtml}</div>`}
           </div>
         `;
       }
@@ -3014,6 +3557,7 @@
                 ? `<button type="button" class="ep-undo-btn" data-action="toggle-ep-watched" data-ep-id="${ep.id}">${ICO.undo} <span>إعادة</span></button>`
                 : `<button type="button" class="ep-done-btn" data-action="toggle-ep-watched" data-ep-id="${ep.id}">${ICO.check} <span>تم</span></button>`
               }
+              <button type="button" class="ep-review-btn ${ep.reviewLater ? 'active' : ''}" data-action="toggle-review" data-ep-id="${ep.id}" title="${ep.reviewLater ? 'إزالة من المراجعة' : 'إضافة للمراجعة لاحقاً'}" aria-label="للمراجعة لاحقاً">${ep.reviewLater ? ICO.bookmarkFill : ICO.bookmark}</button>
               <button type="button" class="ep-menu-btn" data-action="ep-options" data-ep-id="${ep.id}" aria-label="خيارات الحلقة ${escapeHtml(ep.title)}" title="خيارات الحلقة">${ICO.more}</button>
             </div>
           </div>
@@ -3407,6 +3951,132 @@
         };
       }
 
+      function openStatsModal() {
+        const range = ui.statsRange === 'month' ? 30 : 7;
+        const today = todayISO();
+        const log = state.activityLog || {};
+        const streak = computeStreakStats();
+        const days = [];
+        let sumCount = 0, sumSec = 0, maxCount = 1;
+        for (let i = range - 1; i >= 0; i--) {
+          const iso = addDaysISO(today, -i);
+          const entry = log[iso] || { count: 0, seconds: 0 };
+          sumCount += entry.count || 0;
+          sumSec += entry.seconds || 0;
+          if ((entry.count || 0) > maxCount) maxCount = entry.count;
+          days.push({ iso, count: entry.count || 0, label: iso.slice(8) });
+        }
+
+        const svgW = range === 7 ? 380 : 480;
+        const svgH = 148;
+        const padX = 12, padTop = 18, padBot = 24;
+        const slot = (svgW - padX * 2) / days.length;
+        const barW = Math.max(6, Math.min(34, slot * 0.68));
+        const chartH = svgH - padTop - padBot;
+
+        const bars = days.map((d, i) => {
+          const h = d.count > 0 ? Math.max(6, Math.round((d.count / maxCount) * chartH)) : 3;
+          const x = padX + i * slot + (slot - barW) / 2;
+          const y = padTop + chartH - h;
+          const showLbl = range === 7 || i % 5 === 0 || i === days.length - 1;
+          return `
+            <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h}" rx="3" fill="${d.count > 0 ? 'var(--accent)' : 'var(--border)'}">
+              <title>${d.iso}: ${d.count} حلقة</title>
+            </rect>
+            ${d.count > 0 && range === 7 ? `<text x="${(x + barW / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)">${d.count}</text>` : ''}
+            ${showLbl ? `<text x="${(x + barW / 2).toFixed(1)}" y="${svgH - 6}" text-anchor="middle" font-size="10" fill="var(--fg-muted)">${d.label}</text>` : ''}
+          `;
+        }).join('');
+
+        const catRows = state.categories.map((cat) => {
+          const cs = computeCategoryStats(cat.id);
+          return `
+            <div class="stats-cat-row">
+              <div class="stats-cat-head">
+                <strong>${escapeHtml(cat.name)}</strong>
+                <span class="num" style="color:var(--fg-muted)">${cs.watched}/${cs.total} (${cs.pct}%)</span>
+              </div>
+              <div class="progress-track" style="height:6px"><div class="progress-fill" style="width:${cs.pct}%;background:${escapeHtml(cat.color || 'var(--accent)')}"></div></div>
+            </div>
+          `;
+        }).join('');
+
+        const totalWatched = state.tabs.reduce((s, t) => s + t.episodes.filter((e) => e.watched).length, 0);
+        const totalReview = state.tabs.reduce((s, t) => s + t.episodes.filter((e) => e.reviewLater).length, 0);
+
+        openModal(
+          'إحصائياتي وسلسلة الالتزام',
+          `
+            <div class="plan-stats-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0">
+              <div class="stat-box"><div class="stat-label">السلسلة الحالية</div><div class="stat-value num" style="color:var(--accent)">${streak.current} يوم</div></div>
+              <div class="stat-box"><div class="stat-label">أفضل سلسلة</div><div class="stat-value num">${streak.best} يوم</div></div>
+              <div class="stat-box"><div class="stat-label">للمراجعة لاحقاً</div><div class="stat-value num">${totalReview} حلقة</div></div>
+            </div>
+            <div class="seg-group cols-2">
+              <button type="button" class="seg-btn ${range === 7 ? 'active' : ''}" data-stats-range="week">آخر 7 أيام (أسبوعي)</button>
+              <button type="button" class="seg-btn ${range === 30 ? 'active' : ''}" data-stats-range="month">آخر 30 يوماً (شهري)</button>
+            </div>
+            <div class="stats-chart-wrap">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--fg-muted);margin-bottom:6px;flex-wrap:wrap;gap:6px">
+                <span>الحلقات المنجزة: <strong class="num" style="color:var(--fg)">${sumCount}</strong></span>
+                <span>الوقت التقريبي: <strong class="num" style="color:var(--fg)">${sumSec > 0 ? formatDurationShort(sumSec) : '—'}</strong></span>
+              </div>
+              <svg class="stats-chart-svg" viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="رسم بياني لإنجاز الحلقات">${bars}</svg>
+            </div>
+            ${catRows ? `<div style="display:flex;flex-direction:column;gap:8px"><strong style="font-size:0.84rem">توزيع الإنجاز حسب التبويبات الرئيسية (${totalWatched} حلقة مكتملة)</strong>${catRows}</div>` : ''}
+          `,
+          `<button type="button" class="btn btn-primary" data-action="close-modal">إغلاق</button>`
+        );
+        document.querySelectorAll('[data-stats-range]').forEach((b) => b.onclick = () => {
+          ui.statsRange = b.dataset.statsRange;
+          openStatsModal();
+        });
+      }
+
+      function openPomodoroModal() {
+        const s = state.settings;
+        openModal(
+          'مؤقت الدراسة — بومودورو',
+          `
+            <div style="text-align:center;padding:8px 0">
+              <span class="badge ${pomo.mode === 'break' ? 'badge-info' : 'badge-accent'}">${pomo.mode === 'break' ? 'وقت الاستراحة ☕' : 'جلسة تركيز'}</span>
+              <div id="pomoModalTime" style="font-size:3rem;font-weight:900;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;margin:10px 0">${formatTime(pomo.remainingSec)}</div>
+              <div style="font-size:0.82rem;color:var(--fg-muted);margin-bottom:14px">جلسات مكتملة اليوم: <strong class="num" style="color:var(--fg)">${pomo.completedToday}</strong></div>
+              <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-primary" id="btnPomoStart">${pomo.running ? 'إيقاف مؤقت' : 'ابدأ المؤقت'}</button>
+                <button type="button" class="btn btn-secondary" id="btnPomoReset">إعادة ضبط</button>
+                <button type="button" class="btn btn-secondary" id="btnPomoSwitch">${pomo.mode === 'focus' ? 'بدء استراحة' : 'بدء تركيز'}</button>
+              </div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field">
+                <label for="fPomoFocus">مدة التركيز (دقيقة)</label>
+                <select id="fPomoFocus">
+                  ${[15, 25, 45, 50].map((m) => `<option value="${m}" ${Number(s.pomoFocusMin) === m ? 'selected' : ''}>${m} دقيقة</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label for="fPomoBreak">مدة الاستراحة (دقيقة)</label>
+                <select id="fPomoBreak">
+                  ${[5, 10, 15].map((m) => `<option value="${m}" ${Number(s.pomoBreakMin) === m ? 'selected' : ''}>${m} دقيقة</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.84rem">
+              <input type="checkbox" id="chkPomoPause" ${s.pomoPauseOnBreak ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)" />
+              <span>إيقاف الفيديو تلقائياً عند بدء الاستراحة</span>
+            </label>
+          `,
+          `<button type="button" class="btn btn-secondary" data-action="close-modal">إغلاق (يستمر في الأعلى)</button>`
+        );
+        document.getElementById('btnPomoStart').onclick = () => { startStopPomodoro(); openPomodoroModal(); };
+        document.getElementById('btnPomoReset').onclick = () => { resetPomodoro(pomo.mode); openPomodoroModal(); };
+        document.getElementById('btnPomoSwitch').onclick = () => { resetPomodoro(pomo.mode === 'focus' ? 'break' : 'focus'); openPomodoroModal(); };
+        document.getElementById('fPomoFocus').onchange = (e) => { s.pomoFocusMin = Number(e.target.value); scheduleSave(); if (!pomo.running && pomo.mode === 'focus') resetPomodoro('focus'); };
+        document.getElementById('fPomoBreak').onchange = (e) => { s.pomoBreakMin = Number(e.target.value); scheduleSave(); if (!pomo.running && pomo.mode === 'break') resetPomodoro('break'); };
+        document.getElementById('chkPomoPause').onchange = (e) => { s.pomoPauseOnBreak = e.target.checked; scheduleSave(); };
+      }
+
       function openA11yModal() {
         const s = state.settings;
         openModal(
@@ -3418,6 +4088,32 @@
                 <button type="button" class="seg-btn ${s.theme === 'dark' ? 'active' : ''}" data-set-theme="dark">داكن مريح</button>
                 <button type="button" class="seg-btn ${s.theme === 'light' ? 'active' : ''}" data-set-theme="light">فاتح هادئ</button>
                 <button type="button" class="seg-btn ${s.theme === 'contrast' ? 'active' : ''}" data-set-theme="contrast">تباين عالٍ</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>لون التمييز (الثيم)</label>
+              <div class="color-swatches">
+                <button type="button" class="accent-swatch ${s.accent === 'emerald' ? 'active' : ''}" data-set-accent="emerald" style="background:#10b981" title="زمردي" aria-label="لون زمردي"></button>
+                <button type="button" class="accent-swatch ${s.accent === 'blue' ? 'active' : ''}" data-set-accent="blue" style="background:#0ea5e9" title="أزرق" aria-label="لون أزرق"></button>
+                <button type="button" class="accent-swatch ${s.accent === 'amber' ? 'active' : ''}" data-set-accent="amber" style="background:#f59e0b" title="كهرماني" aria-label="لون كهرماني"></button>
+                <button type="button" class="accent-swatch ${s.accent === 'rose' ? 'active' : ''}" data-set-accent="rose" style="background:#f43f5e" title="وردي" aria-label="لون وردي"></button>
+              </div>
+            </div>
+            <div class="field">
+              <label>نوع الخط العربي</label>
+              <div class="seg-group">
+                <button type="button" class="seg-btn ${s.fontFamily === 'sans' ? 'active' : ''}" data-set-fontfam="sans">عصري</button>
+                <button type="button" class="seg-btn ${s.fontFamily === 'naskh' ? 'active' : ''}" data-set-fontfam="naskh">نسخ كلاسيكي</button>
+                <button type="button" class="seg-btn ${s.fontFamily === 'compact' ? 'active' : ''}" data-set-fontfam="compact">تقني مدمج</button>
+              </div>
+            </div>
+            <div class="field">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--fg)">
+                  <input type="checkbox" id="chkReminder" ${s.reminderEnabled ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--accent)" />
+                  <span>${ICO.bell} تفعيل تذكير يومي بموعد الدراسة</span>
+                </label>
+                <input id="fReminderTime" type="time" value="${escapeHtml(s.reminderTime || '20:00')}" style="width:130px;min-height:38px" />
               </div>
             </div>
             <div class="field">
@@ -3458,6 +4154,22 @@
           `<button type="button" class="btn btn-primary" data-action="close-modal">تم</button>`
         );
         document.querySelectorAll('[data-set-theme]').forEach((b) => b.onclick = () => { state.settings.theme = b.dataset.setTheme; applySettings(); scheduleSave(); openA11yModal(); });
+        document.querySelectorAll('[data-set-accent]').forEach((b) => b.onclick = () => { state.settings.accent = b.dataset.setAccent; applySettings(); scheduleSave(); openA11yModal(); });
+        document.querySelectorAll('[data-set-fontfam]').forEach((b) => b.onclick = () => { state.settings.fontFamily = b.dataset.setFontfam; applySettings(); scheduleSave(); openA11yModal(); });
+        document.getElementById('chkReminder').onchange = async (e) => {
+          state.settings.reminderEnabled = e.target.checked;
+          if (e.target.checked && !isNativeAndroid() && 'Notification' in window && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch {}
+          }
+          scheduleSave();
+          syncDailyReminder();
+          showToast(e.target.checked ? `تم تفعيل التذكير اليومي الساعة ${state.settings.reminderTime}.` : 'تم إيقاف التذكير اليومي.');
+        };
+        document.getElementById('fReminderTime').onchange = (e) => {
+          state.settings.reminderTime = e.target.value || '20:00';
+          scheduleSave();
+          syncDailyReminder();
+        };
         document.querySelectorAll('[data-set-font]').forEach((b) => b.onclick = () => { state.settings.fontSize = b.dataset.setFont; applySettings(); scheduleSave(); openA11yModal(); });
         document.querySelectorAll('[data-set-comfort]').forEach((b) => b.onclick = () => { state.settings.comfort = b.dataset.setComfort; applySettings(); scheduleSave(); openA11yModal(); });
         document.getElementById('chkAutoPrompt').onchange = (e) => { state.settings.autoPromptEnd = e.target.checked; scheduleSave(); };
@@ -3466,6 +4178,8 @@
       /* =====================================================================
          Global Event Listeners
          ===================================================================== */
+      document.getElementById('btnPomodoro').onclick = openPomodoroModal;
+      document.getElementById('btnStats').onclick = openStatsModal;
       document.getElementById('btnOverview').onclick = openOverviewModal;
       document.getElementById('btnBackup').onclick = openBackupModal;
       document.getElementById('btnA11y').onclick = openA11yModal;
@@ -3629,6 +4343,49 @@
           case 'close-player': stopDemoTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); break;
           case 'toggle-play': togglePlayPause(); break;
           case 'toggle-2x': toggleQuick2x(); break;
+          case 'open-stats': openStatsModal(); break;
+          case 'toggle-daily-plan': ui.dailyPlanCollapsed = !ui.dailyPlanCollapsed; renderMain(); break;
+          case 'continue-ep': {
+            const targetTabId = target.dataset.tabId;
+            const targetEpId = target.dataset.epId;
+            const tObj = state.tabs.find((x) => x.id === targetTabId);
+            if (!tObj) break;
+            navigateToCourse(tObj.id);
+            playEpisode(tObj, targetEpId);
+            break;
+          }
+          case 'daily-mark-done': {
+            const tObj = state.tabs.find((x) => x.id === target.dataset.tabId);
+            if (tObj) markEpisodeWatched(tObj, target.dataset.epId, true);
+            break;
+          }
+          case 'toggle-review': {
+            if (!tab) break;
+            const ep = tab.episodes.find((x) => x.id === target.dataset.epId);
+            if (!ep) break;
+            ep.reviewLater = !ep.reviewLater;
+            saveNow(); renderAll();
+            showToast(ep.reviewLater ? `أُضيفت «${ep.title}» إلى قائمة للمراجعة لاحقاً.` : `أُزيلت «${ep.title}» من قائمة المراجعة.`);
+            break;
+          }
+          case 'toggle-layout':
+            state.settings.layoutMode = state.settings.layoutMode === 'grid' ? 'list' : 'grid';
+            scheduleSave(); renderMain();
+            break;
+          case 'toggle-audio-mode':
+            ui.audioMode = !ui.audioMode;
+            renderPlayerOnly();
+            break;
+          case 'capture-screenshot': {
+            const ep = getActiveEpisode();
+            if (ep) captureVideoScreenshot(ep);
+            break;
+          }
+          case 'toggle-touch-lock':
+            ui.touchLocked = !ui.touchLocked;
+            renderPlayerOnly();
+            showToast(ui.touchLocked ? 'تم قفل اللمس داخل المشغل.' : 'تم فك قفل اللمس.');
+            break;
           case 'seek-back': seekDelta(-10); break;
           case 'seek-fwd': seekDelta(10); break;
           case 'ep-prev': if (tab && ui.activeEpisodeId) { const p = getAdjacentEpisode(tab, ui.activeEpisodeId, -1); if (p) playEpisode(tab, p.id); } break;
@@ -3719,7 +4476,11 @@
         if (!saved) saved = await DB.loadState();
         if (saved) state = migrateState(saved);
         ui.screen = 'categories';
+        resetPomodoro('focus');
         renderAll();
+        syncDailyReminder();
+        checkWebDailyReminder();
+        setInterval(checkWebDailyReminder, 60000);
         if (isNativeAndroid()) {
           for (const t of state.tabs) autoScanNativeCourse(t);
         }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'khotaty-v2';
+const CACHE_NAME = 'khotaty-v4';
 const ASSETS = [
   './',
   './index.html',

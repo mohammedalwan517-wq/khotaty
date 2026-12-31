@@ -1,7 +1,14 @@
 package app.khotaty.courses;
 
 import android.annotation.SuppressLint;
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.util.Base64;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Intent;
@@ -32,6 +39,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -40,6 +48,8 @@ public final class MainActivity extends Activity {
     private static final int REQ_PICK_FOLDER = 1001;
     private static final int REQ_EXPORT_JSON = 1002;
     private static final int REQ_FILE_CHOOSER = 1003;
+    private static final int REQ_SAVE_IMAGE = 1004;
+    private static final int REQ_NOTIF_PERM = 1005;
     private static final String ROOT_SECTION_NAME = "الحلقات الرئيسية";
     private static final Pattern VIDEO_EXT = Pattern.compile("\\.(mp4|mkv|webm|mov|m4v|avi|ogg|ogv|3gp|wmv)$", Pattern.CASE_INSENSITIVE);
 
@@ -51,6 +61,7 @@ public final class MainActivity extends Activity {
 
     private String pendingTabId;
     private String pendingExportJson;
+    private byte[] pendingImageBytes;
     private ValueCallback<Uri[]> fileChooserCallback;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -207,6 +218,21 @@ public final class MainActivity extends Activity {
                 sendNativeError("تعذّر حفظ الإذن الدائم للمجلد على هذا الجهاز.");
             }
             scanTreeAsync(tabId, treeUri, false);
+            return;
+        }
+
+        if (requestCode == REQ_SAVE_IMAGE) {
+            final byte[] img = pendingImageBytes;
+            pendingImageBytes = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || img == null) return;
+            try (OutputStream os = getContentResolver().openOutputStream(data.getData())) {
+                if (os != null) {
+                    os.write(img);
+                    os.flush();
+                }
+            } catch (Exception e) {
+                sendNativeError("تعذّر حفظ لقطة الشاشة.");
+            }
             return;
         }
 
@@ -398,6 +424,58 @@ public final class MainActivity extends Activity {
                 } catch (Exception e) {
                     pendingExportJson = null;
                     sendNativeError("تعذّر فتح نافذة حفظ الملف.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveImageDataUrl(final String filename, final String dataUrl) {
+            if (dataUrl == null || !dataUrl.contains(",")) return;
+            runOnUiThread(() -> {
+                try {
+                    String b64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+                    pendingImageBytes = Base64.decode(b64, Base64.DEFAULT);
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("image/png");
+                    intent.putExtra(Intent.EXTRA_TITLE, filename != null ? filename : "khotaty-shot.png");
+                    startActivityForResult(intent, REQ_SAVE_IMAGE);
+                } catch (Exception e) {
+                    pendingImageBytes = null;
+                    sendNativeError("تعذّر فتح نافذة حفظ الصورة.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void scheduleDailyReminder(final int hour, final int minute, final boolean enabled) {
+            runOnUiThread(() -> {
+                try {
+                    AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+                    if (am == null) return;
+                    Intent i = new Intent(MainActivity.this, ReminderReceiver.class);
+                    int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+                    PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, 7700, i, flags);
+                    if (!enabled) {
+                        am.cancel(pi);
+                        return;
+                    }
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF_PERM);
+                    }
+                    Calendar cal = Calendar.getInstance();
+                    cal.set(Calendar.HOUR_OF_DAY, Math.max(0, Math.min(23, hour)));
+                    cal.set(Calendar.MINUTE, Math.max(0, Math.min(59, minute)));
+                    cal.set(Calendar.SECOND, 0);
+                    cal.set(Calendar.MILLISECOND, 0);
+                    if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
+                        cal.add(Calendar.DAY_OF_YEAR, 1);
+                    }
+                    am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
+                } catch (Exception e) {
+                    sendNativeError("تعذّر ضبط التذكير اليومي.");
                 }
             });
         }
