@@ -649,7 +649,52 @@
       position: relative; width: 100%; aspect-ratio: 16 / 9;
       background: var(--player-bg); display: grid; place-items: center; overflow: hidden;
     }
+    .player-stage { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
     .player-stage video, .player-stage iframe { width: 100%; height: 100%; display: block; background: #000; border: 0; }
+    .gesture-pill {
+      position: absolute;
+      z-index: 6;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(14, 18, 20, 0.84);
+      border: 1px solid rgba(16, 185, 129, 0.75);
+      color: #6ee7b7;
+      font-size: 0.84rem;
+      font-weight: 800;
+      direction: ltr;
+      unicode-bidi: isolate;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .gesture-pill.show { opacity: 1; }
+    .gesture-pill.speed-hold {
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+    }
+    .gesture-pill.speed-hold.show {
+      transform: translateX(-50%) translateY(0);
+    }
+    .gesture-pill.seek-feedback {
+      top: 50%;
+      transform: translateY(-50%) scale(0.92);
+      color: #f1f5f9;
+      border-color: rgba(255, 255, 255, 0.35);
+      font-size: 0.92rem;
+    }
+    .gesture-pill.seek-feedback.show { transform: translateY(-50%) scale(1); }
+    .gesture-pill.seek-feedback.right { right: 14%; }
+    .gesture-pill.seek-feedback.left { left: 14%; }
+    .btn-2x-toggle.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
 
     .player-placeholder { padding: 20px; text-align: center; color: #e5ecef; max-width: 420px; }
     .player-placeholder h3 { margin: 8px 0 6px; font-size: 1rem; }
@@ -1299,6 +1344,9 @@
 
       let demoTimer = null;
       let demoPlaying = false;
+      let tempHoldRate = null;       // Temporary 2x while pressing & holding video
+      let lastNon2xRate = 1;         // Remembered speed when toggling the 2x button
+      let seekStreak = { dir: 0, total: 0, timer: null };
       let lastSaveTimeAt = 0;
       const probeQueue = [];
       let probingCount = 0;
@@ -1783,7 +1831,7 @@
       /* =====================================================================
          Player Helpers
          ===================================================================== */
-      function stopDemoTimer() { demoPlaying = false; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
+      function stopDemoTimer() { demoPlaying = false; tempHoldRate = null; if (demoTimer) { clearInterval(demoTimer); demoTimer = null; } }
       function getActiveEpisode() {
         const tab = getActiveTab();
         return (tab && ui.activeEpisodeId) ? (tab.episodes.find((e) => e.id === ui.activeEpisodeId) || null) : null;
@@ -1921,7 +1969,7 @@
         demoTimer = setInterval(() => {
           const cur = getActiveEpisode();
           if (!cur || !cur.isDemo) { stopDemoTimer(); return; }
-          cur.lastTime = Math.min(cur.duration, (cur.lastTime || 0) + 0.5 * (state.settings.playbackRate || 1));
+          cur.lastTime = Math.min(cur.duration, (cur.lastTime || 0) + 0.5 * (tempHoldRate || state.settings.playbackRate || 1));
           cur.lastWatchedAt = Date.now();
           if (cur.lastTime >= cur.duration) {
             stopDemoTimer();
@@ -1975,9 +2023,26 @@
       function setPlaybackRate(rate) {
         const num = Number(rate);
         if (!Number.isFinite(num)) return;
+        if (num !== 2) lastNon2xRate = num;
+        tempHoldRate = null;
         state.settings.playbackRate = num; scheduleSave();
         const v = getVideoEl(); if (v) v.playbackRate = num;
         const sel = document.getElementById('speedSelect'); if (sel) sel.value = String(num);
+        const btn2x = document.getElementById('btnToggle2x');
+        if (btn2x) {
+          btn2x.classList.toggle('active', num === 2);
+          btn2x.setAttribute('aria-pressed', num === 2 ? 'true' : 'false');
+        }
+      }
+
+      function toggleQuick2x() {
+        const cur = Number(state.settings.playbackRate || 1);
+        if (cur === 2) {
+          setPlaybackRate(lastNon2xRate && lastNon2xRate !== 2 ? lastNon2xRate : 1);
+        } else {
+          lastNon2xRate = cur;
+          setPlaybackRate(2);
+        }
       }
 
       function toggleFullscreen() {
@@ -2587,7 +2652,7 @@
               <button type="button" class="btn-icon" data-action="close-player" title="إغلاق المشغل" aria-label="إغلاق المشغل">${ICO.close}</button>
             </div>
           </div>
-          <div id="playerStage" class="player-stage">${stageContent}${endedOverlay}</div>
+          <div id="playerStage" class="player-stage">${stageContent}<div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${endedOverlay}</div>
           <div class="player-controls">
             <div class="player-ctrl-row">
               <div class="ctrl-group">
@@ -2600,6 +2665,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" data-action="ep-next" title="التالية (N)" aria-label="الحلقة التالية">${ICO.next}</button>
               </div>
               <div class="ctrl-group">
+                <button id="btnToggle2x" type="button" class="btn btn-secondary btn-sm btn-2x-toggle ${Number(state.settings.playbackRate) === 2 ? 'active' : ''}" data-action="toggle-2x" aria-pressed="${Number(state.settings.playbackRate) === 2 ? 'true' : 'false'}" title="تبديل سريع إلى سرعة 2×" ${isLinked ? '' : 'disabled'}>×2</button>
                 <select id="speedSelect" class="speed-select" aria-label="سرعة التشغيل">${speedOptions}</select>
                 ${!ep.isDemo && document.pictureInPictureEnabled ? `<button type="button" class="btn-icon" data-action="toggle-pip" title="صورة داخل صورة" aria-label="صورة داخل صورة">${ICO.pip}</button>` : ''}
                 <button type="button" class="btn-icon" data-action="toggle-full" title="ملء الشاشة (F)" aria-label="ملء الشاشة">${ICO.full}</button>
@@ -2615,11 +2681,142 @@
         `;
       }
 
+      function wireStageGestures(ep) {
+        const stage = document.getElementById('playerStage');
+        const holdPill = document.getElementById('holdSpeedPill');
+        const seekPill = document.getElementById('seekFeedbackPill');
+        if (!stage || !ep) return;
+        const isEmbed = Boolean(ep.cloudUrl && (ep.cloudKind === 'youtube' || ep.cloudKind === 'gdrive' || ep.cloudKind === 'external'));
+        if (isEmbed) return;
+
+        let holdTimer = null;
+        let holdActive = false;
+        let startX = 0, startY = 0;
+        let lastTapTime = 0, lastTapSide = '';
+        let suppressNextClick = false;
+        let holdPrevRate = null;
+
+        const isInteractiveTarget = (el) => Boolean(
+          el && el.closest && el.closest('button, input, select, textarea, a, iframe, .ended-overlay')
+        );
+
+        const isInNativeControlBar = (clientY) => {
+          if (ep.isDemo) return false;
+          const rect = stage.getBoundingClientRect();
+          return (rect.bottom - clientY) < 58;
+        };
+
+        const endHold = () => {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          if (holdActive) {
+            holdActive = false;
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 120);
+            const restore = holdPrevRate || state.settings.playbackRate || 1;
+            holdPrevRate = null;
+            tempHoldRate = null;
+            const v = getVideoEl();
+            if (v) v.playbackRate = restore;
+            if (holdPill) holdPill.classList.remove('show');
+          }
+        };
+
+        const showSeekFeedback = (side, delta) => {
+          if (!seekPill) return;
+          const dir = delta > 0 ? 1 : -1;
+          if (seekStreak.dir === dir && seekStreak.timer) {
+            seekStreak.total += Math.abs(delta);
+            clearTimeout(seekStreak.timer);
+          } else {
+            seekStreak.dir = dir;
+            seekStreak.total = Math.abs(delta);
+          }
+          seekPill.classList.remove('left', 'right');
+          seekPill.classList.add(side, 'show');
+          seekPill.textContent = dir > 0 ? `+${seekStreak.total} ث ⏩` : `⏪ -${seekStreak.total} ث`;
+          seekStreak.timer = setTimeout(() => {
+            seekPill.classList.remove('show');
+            seekStreak.total = 0;
+            seekStreak.dir = 0;
+            seekStreak.timer = null;
+          }, 700);
+        };
+
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (isInteractiveTarget(e.target) || isInNativeControlBar(e.clientY)) return;
+          startX = e.clientX;
+          startY = e.clientY;
+          if (holdTimer) clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            holdActive = true;
+            holdPrevRate = Number(state.settings.playbackRate || 1);
+            tempHoldRate = 2;
+            const v = getVideoEl();
+            if (v) {
+              v.playbackRate = 2;
+              if (v.paused && isEpisodeLinked(ep)) v.play().catch(() => {});
+            } else if (ep.isDemo && !demoPlaying) {
+              startDemoPlayback();
+            }
+            if (holdPill) holdPill.classList.add('show');
+            try { if (navigator.vibrate) navigator.vibrate(18); } catch {}
+          }, 320);
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+          if (holdTimer && (Math.hypot(e.clientX - startX, e.clientY - startY) > 12)) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+        });
+
+        stage.addEventListener('pointerup', (e) => {
+          const wasHold = holdActive;
+          endHold();
+          if (wasHold) return;
+          if (isInteractiveTarget(e.target) || isInNativeControlBar(e.clientY)) return;
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 16) return;
+
+          const now = Date.now();
+          const rect = stage.getBoundingClientRect();
+          const side = (e.clientX - rect.left) >= (rect.width / 2) ? 'right' : 'left';
+          if (now - lastTapTime < 300 && lastTapSide === side) {
+            lastTapTime = 0;
+            lastTapSide = '';
+            const delta = side === 'right' ? 10 : -10;
+            seekDelta(delta);
+            showSeekFeedback(side, delta);
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 120);
+          } else {
+            lastTapTime = now;
+            lastTapSide = side;
+          }
+        });
+
+        stage.addEventListener('pointercancel', endHold);
+        stage.addEventListener('pointerleave', endHold);
+        stage.addEventListener('contextmenu', (e) => {
+          if (!isInteractiveTarget(e.target) && !isInNativeControlBar(e.clientY)) {
+            e.preventDefault();
+          }
+        });
+        stage.addEventListener('click', (e) => {
+          if (suppressNextClick) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }, true);
+      }
+
       function wireVideoElementEvents() {
         const ep = getActiveEpisode();
         if (!ep) return;
         const speedSel = document.getElementById('speedSelect');
         if (speedSel) speedSel.onchange = () => setPlaybackRate(speedSel.value);
+        wireStageGestures(ep);
         if (ep.isDemo) {
           const slider = document.getElementById('demoSeekSlider');
           if (slider) slider.oninput = () => { ep.lastTime = Number(slider.value); ep.lastWatchedAt = Date.now(); updateDemoUI(); scheduleSave(); };
@@ -3251,6 +3448,8 @@
                 <div class="shortcut-row"><span>تقديم / ترجيع 10 ثوانٍ</span><span><kbd>→</kbd> / <kbd>←</kbd></span></div>
                 <div class="shortcut-row"><span>تم — نقل الحلقة لـ «تمت المشاهدة»</span><kbd>D</kbd></div>
                 <div class="shortcut-row"><span>الحلقة التالية / السابقة</span><span><kbd>N</kbd> / <kbd>P</kbd></span></div>
+                <div class="shortcut-row"><span>سرعة ×2 مؤقتة (باللمس أو الماوس)</span><kbd>ضغط مطوّل على الفيديو</kbd></div>
+                <div class="shortcut-row"><span>تقديم / ترجيع 10 ثوانٍ</span><kbd>نقرتان يمين / يسار</kbd></div>
                 <div class="shortcut-row"><span>تقليل / زيادة السرعة</span><span><kbd>[</kbd> / <kbd>]</kbd></span></div>
                 <div class="shortcut-row"><span>ملء الشاشة / كتم الصوت</span><span><kbd>F</kbd> / <kbd>M</kbd></span></div>
               </div>
@@ -3429,6 +3628,7 @@
           case 'toggle-collapse-player': ui.playerCollapsed = !ui.playerCollapsed; renderPlayerOnly(); break;
           case 'close-player': stopDemoTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); break;
           case 'toggle-play': togglePlayPause(); break;
+          case 'toggle-2x': toggleQuick2x(); break;
           case 'seek-back': seekDelta(-10); break;
           case 'seek-fwd': seekDelta(10); break;
           case 'ep-prev': if (tab && ui.activeEpisodeId) { const p = getAdjacentEpisode(tab, ui.activeEpisodeId, -1); if (p) playEpisode(tab, p.id); } break;
