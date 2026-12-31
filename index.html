@@ -1347,8 +1347,8 @@
       /* =====================================================================
          Constants & Utilities
          ===================================================================== */
-      const APP_VERSION_CODE = 6;
-      const APP_VERSION_NAME = '2.2.0';
+      const APP_VERSION_CODE = 7;
+      const APP_VERSION_NAME = '2.3.0';
       const DEFAULT_PLAN_START_ISO = '2027-01-02'; // السبت 2 يناير 2027
       const UPDATE_META_URL = 'https://raw.githubusercontent.com/mohammedalwan517-wq/khotaty/main/version.json';
       const DB_NAME = 'masar_courses_v1';
@@ -1700,16 +1700,26 @@
           categories: Array.isArray(raw.categories) ? [...raw.categories] : [],
           tabs: Array.isArray(raw.tabs) ? raw.tabs.map((t) => ({ ...t })) : [],
         };
-        // One-time migration: align goals start date to Saturday 2 Jan 2027
-        if (!merged.settings.startDateSet20270102) {
+        // One-time migration: align start date to 2 Jan 2027 and remove fake 30-day placeholder endDate
+        if (!merged.settings.autoEndDateV230) {
           for (const t of merged.tabs) {
-            if (!t.plan) t.plan = { startDate: DEFAULT_PLAN_START_ISO, endDate: addStudyDaysSkippingRest(DEFAULT_PLAN_START_ISO, 30), goalType: 'minutes', goalValue: t.schedule?.sessionMinutes || 15 };
-            else if (!t.plan.startDate || t.plan.startDate < DEFAULT_PLAN_START_ISO) {
-              t.plan.startDate = DEFAULT_PLAN_START_ISO;
-              t.plan.endDate = addStudyDaysSkippingRest(DEFAULT_PLAN_START_ISO, 30);
+            if (!t.plan) {
+              t.plan = { startDate: DEFAULT_PLAN_START_ISO, endDate: '', goalType: 'minutes', goalValue: t.schedule?.sessionMinutes || 15 };
+            } else {
+              if (!t.plan.startDate || t.plan.startDate < DEFAULT_PLAN_START_ISO) {
+                t.plan.startDate = DEFAULT_PLAN_START_ISO;
+              }
+              if ((t.episodes || []).length === 0) {
+                const fake30 = addStudyDaysSkippingRest(DEFAULT_PLAN_START_ISO, 30);
+                const fake30Prev = addStudyDaysSkippingRest(t.plan.startDate, 30);
+                if (t.plan.endDate === fake30 || t.plan.endDate === fake30Prev) {
+                  t.plan.endDate = '';
+                }
+              }
             }
           }
           merged.settings.startDateSet20270102 = true;
+          merged.settings.autoEndDateV230 = true;
         }
         // Seed activity log from historical watchedAt timestamps if empty
         if (Object.keys(merged.activityLog).length === 0) {
@@ -1942,6 +1952,8 @@
         const today = todayISO();
         let status = { key: 'none', label: 'بدون خطة زمنية', cls: 'badge-neutral' };
         let projectedEnd = '';
+        let projectedDays = 0;
+        let projectedIsEstimate = false;
         const goalType = tab.plan?.goalType || 'episodes';
         const goalVal = Math.max(0.25, Number(tab.plan?.goalValue || 2));
 
@@ -1950,19 +1962,32 @@
           projectedEnd = today;
         } else {
           const projStart = (tab.plan?.startDate && today < tab.plan.startDate) ? tab.plan.startDate : today;
-          if (goalType === 'minutes' && knownRemainingDur > 0 && knownRemainingCount === remaining) {
-            projectedEnd = addStudyDaysSkippingRest(projStart, Math.max(1, Math.ceil((knownRemainingDur / 60) / goalVal)));
-          } else if (remaining > 0) {
-            projectedEnd = addStudyDaysSkippingRest(projStart, Math.max(1, Math.ceil(remaining / goalVal)));
+          if (remaining > 0) {
+            if (goalType === 'minutes') {
+              if (knownRemainingCount === remaining && knownRemainingDur > 0) {
+                projectedDays = Math.max(1, Math.ceil((knownRemainingDur / 60) / goalVal));
+                projectedEnd = addStudyDaysSkippingRest(projStart, projectedDays);
+              } else if (knownRemainingCount > 0 && knownRemainingDur > 0) {
+                const avgSec = knownRemainingDur / knownRemainingCount;
+                const estTotalSec = avgSec * remaining;
+                projectedDays = Math.max(1, Math.ceil((estTotalSec / 60) / goalVal));
+                projectedEnd = addStudyDaysSkippingRest(projStart, projectedDays);
+                projectedIsEstimate = true;
+              }
+            } else {
+              projectedDays = Math.max(1, Math.ceil(remaining / goalVal));
+              projectedEnd = addStudyDaysSkippingRest(projStart, projectedDays);
+            }
           }
 
-          if (tab.plan?.startDate && tab.plan?.endDate && total > 0) {
+          if (tab.plan?.startDate && today < tab.plan.startDate) {
+            status = { key: 'upcoming', label: `تبدأ ${formatDate(tab.plan.startDate)}`, cls: 'badge-info' };
+          } else if (tab.plan?.startDate && tab.plan?.endDate && total > 0) {
             const sMs = new Date(tab.plan.startDate + 'T00:00:00').getTime();
             const eMs = new Date(tab.plan.endDate + 'T23:59:59').getTime();
             const nMs = new Date(today + 'T12:00:00').getTime();
             const totalSpan = Math.max(1, eMs - sMs);
-            if (nMs < sMs) status = { key: 'upcoming', label: 'لم تبدأ بعد', cls: 'badge-info' };
-            else if (nMs > eMs) status = { key: 'behind', label: 'متأخر عن الموعد', cls: 'badge-danger' };
+            if (nMs > eMs) status = { key: 'behind', label: 'متأخر عن الموعد', cls: 'badge-danger' };
             else {
               const elapsedRatio = Math.max(0, Math.min(1, (nMs - sMs) / totalSpan));
               const diff = watched - (total * elapsedRatio);
@@ -1970,9 +1995,13 @@
               else if (diff <= -Math.max(1.2, total * 0.1)) status = { key: 'behind', label: 'متأخر عن الخطة', cls: 'badge-warn' };
               else status = { key: 'ontrack', label: 'في الموعد', cls: 'badge-info' };
             }
+          } else if (total === 0) {
+            status = { key: 'waiting', label: 'بانتظار إضافة الحلقات', cls: 'badge-neutral' };
+          } else if (projectedEnd) {
+            status = { key: 'auto', label: 'حساب تلقائي ✓', cls: 'badge-info' };
           }
         }
-        return { total, watched, remaining, pct, knownRemainingDur, knownRemainingCount, linkedCount, status, projectedEnd };
+        return { total, watched, remaining, pct, knownRemainingDur, knownRemainingCount, linkedCount, status, projectedEnd, projectedDays, projectedIsEstimate };
       }
 
       /* =====================================================================
@@ -2909,7 +2938,7 @@
         const mkCourse = (catId, name, color, time, sessionMinutes, desc) => ({
           id: uid('tab'), categoryId: catId, name, description: desc, color,
           schedule: { time, sessionMinutes, enabled: true },
-          plan: { startDate: startIso, endDate: addStudyDaysSkippingRest(startIso, 30), goalType: 'minutes', goalValue: sessionMinutes },
+          plan: { startDate: startIso, endDate: '', goalType: 'minutes', goalValue: sessionMinutes },
           customSections: [], episodes: [],
         });
         state.categories = [catSelf, catProg, catEng];
@@ -3511,12 +3540,15 @@
         const remDurTxt = st.knownRemainingDur > 0
           ? `${formatDurationShort(st.knownRemainingDur)}${st.knownRemainingCount < st.remaining ? ` (${st.knownRemainingCount}/${st.remaining})` : ''}`
           : (st.remaining === 0 ? 'مكتمل' : 'تُحسب عند الربط');
-        const dateRangeTxt = (tab.plan?.startDate || tab.plan?.endDate)
-          ? `${tab.plan.startDate ? formatDate(tab.plan.startDate) : '؟'} ← ${tab.plan.endDate ? formatDate(tab.plan.endDate) : '؟'}`
-          : 'لم تُحدد بعد';
+        const autoEnd = tab.plan?.endDate || st.projectedEnd || '';
+        const dateRangeTxt = tab.plan?.startDate
+          ? `${formatDate(tab.plan.startDate)} ← ${autoEnd ? formatDate(autoEnd) : 'يُحسب تلقائياً'}`
+          : (autoEnd ? `← ${formatDate(autoEnd)}` : 'لم تُحدد بعد');
         const finishTxt = st.remaining === 0 && st.total > 0
           ? 'انتهيت 🎉'
-          : (st.projectedEnd ? `${formatDate(st.projectedEnd)} • ${formatHijriDate(new Date(st.projectedEnd + 'T12:00:00'))}` : '—');
+          : (st.projectedEnd
+              ? `${st.projectedIsEstimate ? '≈ ' : ''}${formatDate(st.projectedEnd)} (${st.projectedDays} يوم دراسة) • ${formatHijriDate(new Date(st.projectedEnd + 'T12:00:00'))}`
+              : (st.total === 0 ? 'يُحسب بعد إضافة الفيديوهات' : 'يُحسب عند قراءة مدة الحلقات'));
         return `
           <div class="stat-box"><div class="stat-label">فترة الخطة</div><div class="stat-value num">${escapeHtml(dateRangeTxt)}</div></div>
           <div class="stat-box"><div class="stat-label">الهدف اليومي</div><div class="stat-value num">${escapeHtml(goalTxt)}</div></div>
@@ -4183,7 +4215,7 @@
         const parentCat = getCategoryById(catId);
         let chosenColor = editTab?.color || parentCat?.color || COURSE_COLORS[state.tabs.length % COURSE_COLORS.length];
         const sDate = editTab?.plan?.startDate || getDefaultPlanStartISO();
-        const eDate = editTab?.plan?.endDate || addStudyDaysSkippingRest(sDate, 30);
+        const eDate = editTab?.plan?.endDate || '';
         const gType = editTab?.plan?.goalType || 'episodes';
         const gVal = editTab?.plan?.goalValue || 2;
 
@@ -4213,7 +4245,7 @@
               </div>
               <div class="form-grid cols-2">
                 <div class="field"><label for="fStartDate">من تاريخ</label><input id="fStartDate" type="date" value="${escapeHtml(sDate)}" /></div>
-                <div class="field"><label for="fEndDate">إلى تاريخ</label><input id="fEndDate" type="date" value="${escapeHtml(eDate)}" /></div>
+                <div class="field"><label for="fEndDate">إلى تاريخ (اتركه فارغاً للحساب التلقائي)</label><input id="fEndDate" type="date" value="${escapeHtml(eDate)}" /></div>
               </div>
               <div class="form-grid cols-2">
                 <div class="field">

@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "2.2.0",
+  "versionCode": 7,
+  "versionName": "2.3.0",
   "apkUrl": "https://github.com/mohammedalwan517-wq/khotaty/raw/main/releases/khotaty.apk",
-  "notes": "ضبط بداية الأهداف رسمياً على يوم السبت 2 يناير 2027 مع شريط عد تنازلي قبل الانطلاق."
+  "notes": "إزالة تاريخ الانتهاء الثابت (30 يوماً) وحساب تاريخ الإنهاء تلقائياً ودقيقاً من مدة فيديوهات كل كورس ÷ دقائق الجلسة اليومية مع خصم أيام الجمعة."
 }
