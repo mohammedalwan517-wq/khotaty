@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "2.1.0",
+  "versionCode": 6,
+  "versionName": "2.2.0",
   "apkUrl": "https://github.com/mohammedalwan517-wq/khotaty/raw/main/releases/khotaty.apk",
-  "notes": "إضافة فحص التحديثات التلقائي داخل التطبيق مع شريط تنبيه وزر تحديث مباشر وبدون فقدان أي بيانات."
+  "notes": "ضبط بداية الأهداف رسمياً على يوم السبت 2 يناير 2027 مع شريط عد تنازلي قبل الانطلاق."
 }

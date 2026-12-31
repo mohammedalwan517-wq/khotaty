@@ -1347,8 +1347,9 @@
       /* =====================================================================
          Constants & Utilities
          ===================================================================== */
-      const APP_VERSION_CODE = 5;
-      const APP_VERSION_NAME = '2.1.0';
+      const APP_VERSION_CODE = 6;
+      const APP_VERSION_NAME = '2.2.0';
+      const DEFAULT_PLAN_START_ISO = '2027-01-02'; // السبت 2 يناير 2027
       const UPDATE_META_URL = 'https://raw.githubusercontent.com/mohammedalwan517-wq/khotaty/main/version.json';
       const DB_NAME = 'masar_courses_v1';
       const DB_VERSION = 1;
@@ -1408,6 +1409,10 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       }
       function todayISO() { return isoFromMs(Date.now()); }
+      function getDefaultPlanStartISO() {
+        const t = todayISO();
+        return t < DEFAULT_PLAN_START_ISO ? DEFAULT_PLAN_START_ISO : t;
+      }
       function addDaysISO(iso, days) {
         const base = iso ? new Date(iso + 'T12:00:00') : new Date();
         if (Number.isNaN(base.getTime())) return '';
@@ -1496,7 +1501,11 @@
         const sch = tab.schedule;
         if (!sch || !sch.time) return { key: 'unscheduled', label: 'غير مجدول', cls: 'badge-neutral' };
         if (getCourseDoneToday(tab)) return { key: 'done', label: 'تم ✓', cls: 'badge-accent' };
-        if (isRestDayISO(todayISO())) return { key: 'rest', label: 'إجازة اليوم', cls: 'badge-info' };
+        const today = todayISO();
+        if (tab.plan?.startDate && today < tab.plan.startDate) {
+          return { key: 'upcoming', label: `تبدأ ${formatDate(tab.plan.startDate)}`, cls: 'badge-info' };
+        }
+        if (isRestDayISO(today)) return { key: 'rest', label: 'إجازة اليوم', cls: 'badge-info' };
         const [h, m] = sch.time.split(':').map((x) => Number(x) || 0);
         const startMin = h * 60 + m;
         const dur = getEffectiveSessionMinutes(tab) || 15;
@@ -1691,6 +1700,17 @@
           categories: Array.isArray(raw.categories) ? [...raw.categories] : [],
           tabs: Array.isArray(raw.tabs) ? raw.tabs.map((t) => ({ ...t })) : [],
         };
+        // One-time migration: align goals start date to Saturday 2 Jan 2027
+        if (!merged.settings.startDateSet20270102) {
+          for (const t of merged.tabs) {
+            if (!t.plan) t.plan = { startDate: DEFAULT_PLAN_START_ISO, endDate: addStudyDaysSkippingRest(DEFAULT_PLAN_START_ISO, 30), goalType: 'minutes', goalValue: t.schedule?.sessionMinutes || 15 };
+            else if (!t.plan.startDate || t.plan.startDate < DEFAULT_PLAN_START_ISO) {
+              t.plan.startDate = DEFAULT_PLAN_START_ISO;
+              t.plan.endDate = addStudyDaysSkippingRest(DEFAULT_PLAN_START_ISO, 30);
+            }
+          }
+          merged.settings.startDateSet20270102 = true;
+        }
         // Seed activity log from historical watchedAt timestamps if empty
         if (Object.keys(merged.activityLog).length === 0) {
           for (const t of merged.tabs) {
@@ -1929,10 +1949,11 @@
           status = { key: 'complete', label: 'مكتمل ✓', cls: 'badge-accent' };
           projectedEnd = today;
         } else {
+          const projStart = (tab.plan?.startDate && today < tab.plan.startDate) ? tab.plan.startDate : today;
           if (goalType === 'minutes' && knownRemainingDur > 0 && knownRemainingCount === remaining) {
-            projectedEnd = addStudyDaysSkippingRest(today, Math.max(1, Math.ceil((knownRemainingDur / 60) / goalVal)));
+            projectedEnd = addStudyDaysSkippingRest(projStart, Math.max(1, Math.ceil((knownRemainingDur / 60) / goalVal)));
           } else if (remaining > 0) {
-            projectedEnd = addStudyDaysSkippingRest(today, Math.max(1, Math.ceil(remaining / goalVal)));
+            projectedEnd = addStudyDaysSkippingRest(projStart, Math.max(1, Math.ceil(remaining / goalVal)));
           }
 
           if (tab.plan?.startDate && tab.plan?.endDate && total > 0) {
@@ -2442,7 +2463,7 @@
       function checkWebDailyReminder() {
         if (isNativeAndroid()) return;
         const today = todayISO();
-        if (isRestDayISO(today)) return;
+        if (today < DEFAULT_PLAN_START_ISO || isRestDayISO(today)) return;
         if (!state.settings.firedSlotKeys) state.settings.firedSlotKeys = {};
         const now = new Date();
         const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -2881,14 +2902,14 @@
          Demo Data (Matches user's exact nested English 1 / English 2 example!)
          ===================================================================== */
       function seedUserRoutine(forceNotify = true) {
-        const today = todayISO();
+        const startIso = getDefaultPlanStartISO();
         const catSelf = { id: uid('cat'), name: 'تطوير الذات والمعرفة', description: 'جلسات يومية سريعة للإلهام والوعي', color: '#f59e0b' };
         const catProg = { id: uid('cat'), name: 'البرمجة وتطوير المهارات', description: 'تعلّم عملي متواصل', color: '#10b981' };
         const catEng  = { id: uid('cat'), name: 'اللغة الإنجليزية', description: 'استماع وطلاقة ومنهج متكامل', color: '#0ea5e9' };
         const mkCourse = (catId, name, color, time, sessionMinutes, desc) => ({
           id: uid('tab'), categoryId: catId, name, description: desc, color,
           schedule: { time, sessionMinutes, enabled: true },
-          plan: { startDate: today, endDate: addStudyDaysSkippingRest(today, 30), goalType: 'minutes', goalValue: sessionMinutes },
+          plan: { startDate: startIso, endDate: addStudyDaysSkippingRest(startIso, 30), goalType: 'minutes', goalValue: sessionMinutes },
           customSections: [], episodes: [],
         });
         state.categories = [catSelf, catProg, catEng];
@@ -3308,11 +3329,18 @@
         const totalSchedMin = scheduledTabs.reduce((s, t) => s + getEffectiveSessionMinutes(t), 0);
 
         const dateStripHtml = `<div class="date-strip"><span><strong>${escapeHtml(gregToday)}</strong></span>${hijriToday ? `<span class="hijri">${escapeHtml(hijriToday)}</span>` : ''}</div>`;
-        const fridayBannerHtml = isRestToday ? `
+        const preStartHtml = todayIso < DEFAULT_PLAN_START_ISO ? `
+          <div class="friday-banner" style="background:var(--accent-soft);border-color:var(--accent)">
+            <div>
+              <strong>🎯 بداية الأهداف: السبت 2 يناير 2027 (${escapeHtml(formatHijriDate(new Date(DEFAULT_PLAN_START_ISO + 'T12:00:00')))})</strong>
+              <span>أمامك ${Math.max(1, Math.round((new Date(DEFAULT_PLAN_START_ISO + 'T12:00:00') - new Date(todayIso + 'T12:00:00')) / 86400000))} يوم للتحضير وربط مجلدات الكورسات قبل الانطلاقة الرسمية (يوم الجمعة إجازة).</span>
+            </div>
+          </div>` : '';
+        const fridayBannerHtml = (isRestToday ? `
           <div class="friday-banner">
             <div><strong>${isFridayISO(todayIso) ? 'جمعة مباركة — اليوم إجازة أسبوعية 🌿' : 'اليوم يوم إجازة ثابت من خطتك 🌿'}</strong><span>سلسلتك محفوظة ولن تُرسل تذكيرات إجبارية اليوم. يمكنك دائماً المشاهدة اختيارياً متى أردت!</span></div>
             <button type="button" class="btn btn-secondary btn-sm" data-action="open-weekly-report">تقرير الأسبوع</button>
-          </div>` : '';
+          </div>` : '') + preStartHtml;
 
         const timelineHtml = scheduledTabs.length ? `
           <section class="daily-plan-card">
@@ -4154,8 +4182,8 @@
         const catId = editTab?.categoryId || presetCatId || state.activeCategoryId || state.categories[0]?.id;
         const parentCat = getCategoryById(catId);
         let chosenColor = editTab?.color || parentCat?.color || COURSE_COLORS[state.tabs.length % COURSE_COLORS.length];
-        const sDate = editTab?.plan?.startDate || todayISO();
-        const eDate = editTab?.plan?.endDate || addDaysISO(todayISO(), 30);
+        const sDate = editTab?.plan?.startDate || getDefaultPlanStartISO();
+        const eDate = editTab?.plan?.endDate || addStudyDaysSkippingRest(sDate, 30);
         const gType = editTab?.plan?.goalType || 'episodes';
         const gVal = editTab?.plan?.goalValue || 2;
 
@@ -4562,13 +4590,14 @@
           const hrs = Math.max(0.5, Number(document.getElementById('cTotalHours').value || 1));
           const minPerDay = Math.max(5, Number(document.getElementById('cDailyMin').value || 15));
           const studyDays = Math.ceil((hrs * 60) / minPerDay);
-          const endIso = addStudyDaysSkippingRest(todayISO(), studyDays);
-          document.getElementById('calcForwardOut').textContent = `بعد ${studyDays} يوم دراسة (دون الجمعة): ${formatDate(endIso)} • ${formatHijriDate(new Date(endIso + 'T12:00:00'))}`;
+          const calcStart = getDefaultPlanStartISO();
+          const endIso = addStudyDaysSkippingRest(calcStart, studyDays);
+          document.getElementById('calcForwardOut').textContent = `بدءاً من ${formatDate(calcStart)} وبعد ${studyDays} يوم دراسة (دون الجمعة): ${formatDate(endIso)} • ${formatHijriDate(new Date(endIso + 'T12:00:00'))}`;
         };
         document.getElementById('btnCalcReverse').onclick = () => {
           const hrs = Math.max(0.5, Number(document.getElementById('cRevHours').value || 1));
           const target = document.getElementById('cTargetDate').value;
-          const studyDays = countStudyDaysBetween(todayISO(), target);
+          const studyDays = countStudyDaysBetween(getDefaultPlanStartISO(), target);
           if (studyDays <= 0) { document.getElementById('calcReverseOut').textContent = 'اختر تاريخاً مستقبلياً!'; return; }
           document.getElementById('calcReverseOut').textContent = `تحتاج حوالي ${Math.ceil((hrs * 60) / studyDays)} دقيقة يومياً خلال ${studyDays} يوم دراسة (باستثناء الجمعة).`;
         };
