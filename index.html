@@ -1347,6 +1347,9 @@
       /* =====================================================================
          Constants & Utilities
          ===================================================================== */
+      const APP_VERSION_CODE = 5;
+      const APP_VERSION_NAME = '2.1.0';
+      const UPDATE_META_URL = 'https://raw.githubusercontent.com/mohammedalwan517-wq/khotaty/main/version.json';
       const DB_NAME = 'masar_courses_v1';
       const DB_VERSION = 1;
       const STORE_STATE = 'state';
@@ -1744,6 +1747,8 @@
         touchLocked: false,
         statsRange: 'week', // 'week' | 'month'
         dailyPlanCollapsed: false,
+        updateAvailable: null,
+        updateDismissed: false,
         pendingTargetFolder: null,
         pendingActionType: null,
       };
@@ -3024,6 +3029,63 @@
       /* =====================================================================
          Rendering
          ===================================================================== */
+      function getInstalledVersionCode() {
+        if (isNativeAndroid() && typeof window.AndroidBridge.getVersionCode === 'function') {
+          try {
+            const v = Number(window.AndroidBridge.getVersionCode());
+            if (Number.isFinite(v) && v > 0) return v;
+          } catch {}
+        }
+        return APP_VERSION_CODE;
+      }
+
+      function getInstalledVersionName() {
+        if (isNativeAndroid() && typeof window.AndroidBridge.getVersionName === 'function') {
+          try {
+            const v = window.AndroidBridge.getVersionName();
+            if (v) return String(v);
+          } catch {}
+        }
+        return APP_VERSION_NAME;
+      }
+
+      function buildUpdateBannerHtml() {
+        const u = ui.updateAvailable;
+        if (!u || ui.updateDismissed) return '';
+        return `
+          <div class="relink-banner" style="background:var(--accent-soft);border-color:var(--accent)" role="region" aria-label="تحديث جديد متوفر">
+            <div class="relink-banner-text">
+              <strong>🎉 يتوفر تحديث جديد لتطبيق «خطتي» (v${escapeHtml(u.versionName || '')})</strong>
+              <span>${escapeHtml(u.notes || 'اضغط تحديث الآن لتحميل أحدث إصدار مع حفظ جميع بياناتك.')}</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-primary btn-sm" data-action="open-external" data-url="${escapeHtml(u.apkUrl || 'https://github.com/mohammedalwan517-wq/khotaty/raw/main/releases/khotaty.apk')}">تحديث الآن</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="dismiss-update">لاحقاً</button>
+            </div>
+          </div>
+        `;
+      }
+
+      async function checkForUpdates(manual = false) {
+        try {
+          const res = await fetch(`${UPDATE_META_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const remote = await res.json();
+          const curCode = getInstalledVersionCode();
+          if (remote && Number(remote.versionCode) > curCode) {
+            ui.updateAvailable = remote;
+            ui.updateDismissed = false;
+            renderMain();
+            showToast(`يتوفر تحديث جديد (v${remote.versionName || ''})!`, { type: 'success', duration: 5000 });
+          } else {
+            ui.updateAvailable = null;
+            if (manual) showToast(`أنت تستخدم أحدث إصدار حالياً (v${getInstalledVersionName()}).`);
+          }
+        } catch {
+          if (manual) showToast('تعذّر التحقق من التحديثات حالياً (تحقق من الاتصال بالإنترنت).', { type: 'warn' });
+        }
+      }
+
       function renderAll() {
         applySettings();
         renderHeaderSummary();
@@ -3133,7 +3195,7 @@
 
         if (ui.screen === 'course') {
           const tab = getActiveTab();
-          if (tab) { renderCourseView(main, tab); return; }
+          if (tab) { renderCourseView(main, tab); const b = buildUpdateBannerHtml(); if (b) main.insertAdjacentHTML('afterbegin', b); return; }
           ui.screen = 'category';
         }
 
@@ -3143,6 +3205,8 @@
         }
 
         renderCategoriesHomeView(main);
+        const banner = buildUpdateBannerHtml();
+        if (banner) main.insertAdjacentHTML('afterbegin', banner);
       }
 
       /* Level 1: Vertical List of Main Categories */
@@ -4688,7 +4752,10 @@
                 <div class="field"><label for="fHijriOffset">تعديل التاريخ الهجري</label><select id="fHijriOffset"><option value="-1" ${Number(s.hijriOffsetDays) === -1 ? 'selected' : ''}>-1 يوم</option><option value="0" ${Number(s.hijriOffsetDays) === 0 ? 'selected' : ''}>تلقائي (أم القرى)</option><option value="1" ${Number(s.hijriOffsetDays) === 1 ? 'selected' : ''}>+1 يوم</option></select></div>
                 <div class="field"><label for="fExtraRest">يوم إجازة إضافي ثابت</label><select id="fExtraRest"><option value="-1" ${Number(s.extraRestDay) === -1 ? 'selected' : ''}>مرن (تجميد تلقائي لأي يوم)</option><option value="6" ${Number(s.extraRestDay) === 6 ? 'selected' : ''}>السبت (بجانب الجمعة)</option><option value="4" ${Number(s.extraRestDay) === 4 ? 'selected' : ''}>الخميس (بجانب الجمعة)</option></select></div>
               </div>
-              <button type="button" class="btn btn-secondary btn-sm" data-action="seed-routine" style="margin-top:8px">إعادة تحميل جدولي اليومي (6 كورسات)</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="seed-routine">إعادة تحميل جدولي اليومي (6 كورسات)</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="check-updates">فحص التحديثات (v${escapeHtml(getInstalledVersionName())})</button>
+              </div>
             </div>
             <div class="field">
               <label>حجم الخط</label>
@@ -4970,6 +5037,8 @@
           }
           case 'extend-session-5': extendSessionMinutes(5); break;
           case 'dismiss-session-end': sessionCtrl.endedOverlay = null; renderPlayerOnly(); break;
+          case 'dismiss-update': ui.updateDismissed = true; renderMain(); break;
+          case 'check-updates': checkForUpdates(true); break;
           case 'toggle-daily-plan': ui.dailyPlanCollapsed = !ui.dailyPlanCollapsed; renderMain(); break;
           case 'continue-ep': {
             const targetTabId = target.dataset.tabId;
@@ -5110,6 +5179,7 @@
         syncDailyReminder();
         checkWebDailyReminder();
         setInterval(checkWebDailyReminder, 30000);
+        setTimeout(() => checkForUpdates(false), 2500);
         const nowD = new Date();
         const wkKey = getWeekStartSatISO(todayISO());
         if (state.settings.lastWeeklyReportWeek !== wkKey && ((nowD.getDay() === 4 && nowD.getHours() >= 20) || nowD.getDay() === 5)) {
