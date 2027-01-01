@@ -1347,8 +1347,8 @@
       /* =====================================================================
          Constants & Utilities
          ===================================================================== */
-      const APP_VERSION_CODE = 7;
-      const APP_VERSION_NAME = '2.3.0';
+      const APP_VERSION_CODE = 8;
+      const APP_VERSION_NAME = '2.4.0';
       const DEFAULT_PLAN_START_ISO = '2027-01-02'; // السبت 2 يناير 2027
       const UPDATE_META_URL = 'https://raw.githubusercontent.com/mohammedalwan517-wq/khotaty/main/version.json';
       const DB_NAME = 'masar_courses_v1';
@@ -2295,18 +2295,25 @@
         };
       }
 
-      function findContinueWatching() {
-        let best = null;
-        for (const tab of state.tabs) {
-          for (const ep of tab.episodes || []) {
-            if (ep.watched) continue;
-            if (!ep.lastWatchedAt && !(ep.lastTime > 2)) continue;
-            if (!best || (ep.lastWatchedAt || 0) > (best.ep.lastWatchedAt || 0)) {
-              best = { tab, ep };
-            }
+      function findContinueInCourse(tab) {
+        if (!tab || !Array.isArray(tab.episodes) || tab.episodes.length === 0) return null;
+        const unwatched = tab.episodes.filter((e) => !e.watched);
+        if (!unwatched.length) return null;
+        // Priority 1: most recently paused / watched unwatched episode inside this course
+        let resumed = null;
+        for (const ep of unwatched) {
+          if (!ep.lastWatchedAt && !(ep.lastTime > 2)) continue;
+          if (!resumed || (ep.lastWatchedAt || 0) > (resumed.lastWatchedAt || 0)) {
+            resumed = ep;
           }
         }
-        return best;
+        if (resumed) return { ep: resumed, isResume: true };
+        // Priority 2: next unwatched episode in natural order across sections
+        for (const sec of getAllSections(tab)) {
+          const inSec = sortEpisodes(unwatched.filter((e) => (e.originalFolder || ROOT_SECTION_NAME) === sec), 'natural');
+          if (inSec.length) return { ep: inSec[0], isResume: false };
+        }
+        return { ep: sortEpisodes(unwatched, 'natural')[0], isResume: false };
       }
 
       function computeDailyTasks() {
@@ -3292,26 +3299,8 @@
           `;
         }).join('');
 
-        const cont = findContinueWatching();
         const streak = computeStreakStats();
         const dailyTasks = computeDailyTasks();
-
-        const continueHtml = cont ? `
-          <div class="continue-card">
-            <span class="continue-label">${ICO.play} <span>أكمل من حيث توقفت</span></span>
-            <div>
-              <div class="continue-title">${escapeHtml(cont.ep.title)}</div>
-              <div class="continue-sub">
-                <span>${escapeHtml(cont.tab.name)}</span>
-                ${cont.ep.lastTime > 2 ? `<span class="num">توقفت عند ${formatTime(cont.ep.lastTime)}</span>` : ''}
-              </div>
-            </div>
-            ${cont.ep.duration > 0 && cont.ep.lastTime > 2 ? `<div class="progress-track" style="height:6px"><div class="progress-fill" style="width:${Math.min(100, Math.round((cont.ep.lastTime / cont.ep.duration) * 100))}%"></div></div>` : ''}
-            <div>
-              <button type="button" class="btn btn-primary btn-sm" data-action="continue-ep" data-tab-id="${cont.tab.id}" data-ep-id="${cont.ep.id}">${ICO.play} <span>متابعة الآن</span></button>
-            </div>
-          </div>
-        ` : '';
 
         const streakHtml = `
           <button type="button" class="streak-card" data-action="open-stats" title="اضغط لعرض الإحصائيات الأسبوعية والشهرية">
@@ -3414,8 +3403,7 @@
         main.innerHTML = `
           ${dateStripHtml}
           ${fridayBannerHtml}
-          <div class="home-hero-grid ${cont ? 'has-both' : ''}">
-            ${continueHtml}
+          <div class="home-hero-grid">
             ${streakHtml}
           </div>
           ${timelineHtml}
@@ -3630,6 +3618,32 @@
           </section>
 
           ${relinkBanner}
+
+          ${(() => {
+            const cont = findContinueInCourse(tab);
+            if (!cont || ui.activeEpisodeId === cont.ep.id) return '';
+            const ep = cont.ep;
+            const resumePct = (ep.duration > 0 && ep.lastTime > 2) ? Math.min(100, Math.round((ep.lastTime / ep.duration) * 100)) : 0;
+            return `
+              <section class="continue-card" aria-label="أكمل من حيث توقفت داخل الكورس">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+                  <div style="min-width:0;flex:1">
+                    <span class="continue-label">${ICO.play} <span>${cont.isResume ? 'أكمل من حيث توقفت' : 'الحلقة التالية تلقائياً'}</span></span>
+                    <div class="continue-title" style="margin-top:4px">${escapeHtml(ep.title)}</div>
+                    <div class="continue-sub">
+                      <span>${escapeHtml(ep.originalFolder || ROOT_SECTION_NAME)}</span>
+                      ${ep.lastTime > 2 ? `<span class="num">توقفت عند ${formatTime(ep.lastTime)}</span>` : ''}
+                      ${ep.duration > 0 ? `<span class="num">المدة ${formatTime(ep.duration)}</span>` : ''}
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-primary" data-action="continue-ep" data-tab-id="${tab.id}" data-ep-id="${ep.id}">
+                    ${ICO.play} <span>${cont.isResume ? 'متابعة من هنا' : 'ابدأ الحلقة'}</span>
+                  </button>
+                </div>
+                ${resumePct > 0 ? `<div class="progress-track" style="height:6px"><div class="progress-fill" style="width:${resumePct}%"></div></div>` : ''}
+              </section>
+            `;
+          })()}
 
           <div class="workspace-grid ${hasPlayer ? 'has-player' : ''}">
             ${hasPlayer ? `<section id="playerContainer" class="card player-panel" aria-label="مشغل الفيديو">${buildPlayerHtml(tab)}</section>` : ''}
@@ -5106,8 +5120,12 @@
             const targetEpId = target.dataset.epId;
             const tObj = state.tabs.find((x) => x.id === targetTabId);
             if (!tObj) break;
-            navigateToCourse(tObj.id);
+            if (ui.screen !== 'course' || state.activeTabId !== tObj.id) {
+              navigateToCourse(tObj.id);
+            }
             playEpisode(tObj, targetEpId);
+            const pEl = document.getElementById('playerContainer');
+            if (pEl && pEl.scrollIntoView) pEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
             break;
           }
           case 'daily-mark-done': {
