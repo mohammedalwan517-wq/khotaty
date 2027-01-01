@@ -1347,8 +1347,8 @@
       /* =====================================================================
          Constants & Utilities
          ===================================================================== */
-      const APP_VERSION_CODE = 8;
-      const APP_VERSION_NAME = '2.4.0';
+      const APP_VERSION_CODE = 9;
+      const APP_VERSION_NAME = '2.5.0';
       const DEFAULT_PLAN_START_ISO = '2027-01-02'; // السبت 2 يناير 2027
       const UPDATE_META_URL = 'https://raw.githubusercontent.com/mohammedalwan517-wq/khotaty/main/version.json';
       const DB_NAME = 'masar_courses_v1';
@@ -1751,6 +1751,19 @@
               t.categoryId = fallbackCatId;
             }
           });
+        }
+        // Prune stale notification keys (>3 days) and freeze alerts (>60 days)
+        const cutoffFired = addDaysISO(todayISO(), -3);
+        if (merged.settings.firedSlotKeys && typeof merged.settings.firedSlotKeys === 'object') {
+          const pruned = {};
+          for (const [k, v] of Object.entries(merged.settings.firedSlotKeys)) {
+            if (k.slice(0, 10) >= cutoffFired) pruned[k] = v;
+          }
+          merged.settings.firedSlotKeys = pruned;
+        }
+        const cutoffFreeze = addDaysISO(todayISO(), -60);
+        if (Array.isArray(merged.settings.notifiedFreezes)) {
+          merged.settings.notifiedFreezes = merged.settings.notifiedFreezes.filter((d) => d >= cutoffFreeze);
         }
         return merged;
       }
@@ -2320,6 +2333,7 @@
         const today = todayISO();
         const tasks = [];
         for (const tab of state.tabs) {
+          if (tab.schedule?.time && tab.schedule.enabled !== false) continue; // shown in Daily Timeline
           const remaining = sortEpisodes((tab.episodes || []).filter((e) => !e.watched), 'natural');
           if (!remaining.length) continue;
           const watchedTodayCount = (tab.episodes || []).filter((e) => e.watched && e.watchedAt && isoFromMs(e.watchedAt) === today).length;
@@ -2778,7 +2792,7 @@
       window.__onAndroidBack = function() {
         const backdrop = document.getElementById('modalBackdrop');
         if (backdrop && !backdrop.hidden) { closeModal(); return true; }
-        if (ui.activeEpisodeId) { stopDemoTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); return true; }
+        if (ui.activeEpisodeId) { stopDemoTimer(); stopSessionTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); return true; }
         if (ui.screen === 'course') {
           const tab = getActiveTab();
           if (tab) { navigateToCategory(tab.categoryId); return true; }
@@ -3043,7 +3057,7 @@
          Navigation Helpers
          ===================================================================== */
       function navigateToHome() {
-        stopDemoTimer();
+        stopDemoTimer(); stopSessionTimer();
         ui.activeEpisodeId = null;
         ui.bulkMode = false;
         ui.selectedIds.clear();
@@ -3052,7 +3066,7 @@
         renderAll();
       }
       function navigateToCategory(catId) {
-        stopDemoTimer();
+        stopDemoTimer(); stopSessionTimer();
         state.activeCategoryId = catId;
         state.activeTabId = null;
         ui.activeEpisodeId = null;
@@ -3067,7 +3081,7 @@
       function navigateToCourse(tabId) {
         const tab = state.tabs.find((t) => t.id === tabId);
         if (!tab) return;
-        stopDemoTimer();
+        stopDemoTimer(); stopSessionTimer();
         state.activeCategoryId = tab.categoryId;
         state.activeTabId = tab.id;
         ui.activeEpisodeId = null;
@@ -3381,6 +3395,10 @@
                     <span class="tl-time">${escapeHtml(formatClock12(t.schedule.time))}</span>
                     <div class="tl-info" data-action="open-course" data-tab-id="${t.id}" role="button" tabindex="0">
                       <div class="tl-title">${escapeHtml(t.name)}</div>
+                      ${(() => {
+                        const nxt = findContinueInCourse(t);
+                        return nxt ? `<div class="tl-sub" style="color:var(--fg-muted);margin-top:2px">${nxt.isResume ? 'متابعة:' : 'التالية:'} ${escapeHtml(nxt.ep.title)}</div>` : '';
+                      })()}
                       <div class="tl-sub"><span class="badge ${stInfo.cls}">${escapeHtml(stInfo.label)}</span><span class="num">${effMin} دقيقة</span></div>
                     </div>
                     <div class="tl-actions">
@@ -4502,6 +4520,49 @@
         );
       }
 
+      function exportBackupJson() {
+        const jsonStr = JSON.stringify(state, null, 2);
+        const fname = `khotaty-backup-${todayISO()}.json`;
+        if (isNativeAndroid() && typeof window.AndroidBridge.exportJson === 'function') {
+          window.AndroidBridge.exportJson(fname, jsonStr);
+          return;
+        }
+        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('تم تنزيل ملف النسخة الاحتياطية بنجاح.');
+      }
+
+      function mergeImportedState(incoming) {
+        const inc = migrateState(incoming);
+        const catIds = new Set(state.categories.map((c) => c.id));
+        const tabIds = new Set(state.tabs.map((t) => t.id));
+        for (const c of inc.categories) {
+          if (!catIds.has(c.id)) { state.categories.push(c); catIds.add(c.id); }
+        }
+        for (const t of inc.tabs) {
+          if (!tabIds.has(t.id)) { state.tabs.push(t); tabIds.add(t.id); }
+          else {
+            const target = state.tabs.find((x) => x.id === t.id);
+            const epIds = new Set(target.episodes.map((e) => e.id));
+            for (const ep of t.episodes || []) {
+              if (!epIds.has(ep.id)) target.episodes.push(ep);
+            }
+          }
+        }
+        for (const [d, val] of Object.entries(inc.activityLog || {})) {
+          if (!state.activityLog[d]) state.activityLog[d] = val;
+        }
+        for (const [d, val] of Object.entries(inc.dailyNotes || {})) {
+          if (!state.dailyNotes[d]) state.dailyNotes[d] = val;
+        }
+        for (const [d, val] of Object.entries(inc.frozenDays || {})) {
+          if (val) state.frozenDays[d] = true;
+        }
+      }
+
       function openBackupModal() {
         openModal(
           'النسخ الاحتياطي واستعادة التقدم',
@@ -4517,20 +4578,7 @@
           `,
           `<button type="button" class="btn btn-danger" id="btnResetAll" style="margin-inline-end:auto">${ICO.trash} <span>مسح بيانات التطبيق</span></button><button type="button" class="btn btn-secondary" data-action="close-modal">إغلاق</button>`
         );
-        document.getElementById('btnExportJson').onclick = () => {
-          const jsonStr = JSON.stringify(state, null, 2);
-          const fname = `khotaty-backup-${todayISO()}.json`;
-          if (isNativeAndroid() && typeof window.AndroidBridge.exportJson === 'function') {
-            window.AndroidBridge.exportJson(fname, jsonStr);
-            return;
-          }
-          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url; a.download = fname;
-          document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-          showToast('تم تنزيل ملف النسخة الاحتياطية بنجاح.');
-        };
+        document.getElementById('btnExportJson').onclick = exportBackupJson;
         document.getElementById('btnImportJson').onclick = () => { const inp = document.getElementById('inputBackup'); inp.value = ''; inp.click(); };
         document.getElementById('btnResetAll').onclick = () => {
           if (!confirm('هل أنت متأكد من مسح كل التبويبات وسجل المشاهدة من «خطتي»؟ (لن تُمس ملفات الفيديو على جهازك).')) return;
@@ -4606,7 +4654,7 @@
             <div class="stat-box"><div class="stat-label">درع التجميد</div><div class="stat-value num">${wkFrozen ? `مستخدم (${wkFrozen})` : 'متاح 1/1 ✓'}</div></div>
           </div>
           <div class="note-box">${wkCount >= 5 ? 'أسبوع ممتاز! استمر على هذا الإيقاع الهادئ والجميل مع إجازة يوم الجمعة.' : 'كل خطوة صغيرة مهمة — تذكّر أن الجمعة إجازة ولديك درع تجميد واحد أسبوعياً!'}</div>`,
-          `<button type="button" class="btn btn-primary" data-action="close-modal">إغلاق</button>`
+          `<button type="button" class="btn btn-secondary" data-action="quick-export-backup" style="margin-inline-end:auto">تصدير نسخة احتياطية</button><button type="button" class="btn btn-primary" data-action="close-modal">إغلاق</button>`
         );
       }
       function openCalculatorModal() {
@@ -4879,7 +4927,7 @@
           }
           scheduleSave();
           syncDailyReminder();
-          showToast(e.target.checked ? `تم تفعيل التذكير اليومي الساعة ${state.settings.reminderTime}.` : 'تم إيقاف التذكير اليومي.');
+          showToast(e.target.checked ? `تم تفعيل التذكيرات اليومية (الملخص المسائي ${state.settings.eveningReminderTime || '21:45'}).` : 'تم إيقاف تذكيرات الكورسات.');
         };
         document.getElementById('fReminderTime').onchange = (e) => { state.settings.eveningReminderTime = e.target.value || '21:45'; scheduleSave(); syncDailyReminder(); };
         document.getElementById('fLeadMin').onchange = (e) => { state.settings.reminderLeadMin = Number(e.target.value || 0); scheduleSave(); syncDailyReminder(); };
@@ -4917,12 +4965,17 @@
           if (!parsed || (!Array.isArray(parsed.tabs) && !Array.isArray(parsed.categories))) {
             showToast('ملف النسخة الاحتياطية غير صالح.', { type: 'error' }); return;
           }
-          if ((state.tabs.length > 0 || state.categories.length > 0) && !confirm('هل تريد استبدال البيانات الحالية بالنسخة الاحتياطية المستوردة؟')) return;
-          stopDemoTimer();
-          state = migrateState(parsed);
+          stopDemoTimer(); stopSessionTimer();
+          if (state.tabs.length > 0 || state.categories.length > 0) {
+            const replaceAll = confirm('اضغط «موافق» لاستبدال كل البيانات الحالية بالنسخة المستوردة، أو «إلغاء» لدمجها مع بياناتك الحالية.');
+            if (replaceAll) state = migrateState(parsed);
+            else mergeImportedState(parsed);
+          } else {
+            state = migrateState(parsed);
+          }
           ui.activeEpisodeId = null; ui.screen = 'categories';
-          saveNow(); closeModal(); renderAll();
-          showToast('تم استيراد النسخة الاحتياطية بنجاح! أعد ربط ملفات الفيديو لتشغيلها.');
+          saveNow(); syncDailyReminder(); closeModal(); renderAll();
+          showToast('تم استيراد النسخة الاحتياطية بنجاح!');
         } catch { showToast('تعذّر قراءة ملف JSON.', { type: 'error' }); }
       });
 
@@ -5062,7 +5115,7 @@
             break;
           }
           case 'toggle-collapse-player': ui.playerCollapsed = !ui.playerCollapsed; renderPlayerOnly(); break;
-          case 'close-player': stopDemoTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); break;
+          case 'close-player': stopDemoTimer(); stopSessionTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); break;
           case 'toggle-play': togglePlayPause(); break;
           case 'toggle-2x': toggleQuick2x(); break;
           case 'open-stats': openStatsModal(); break;
@@ -5080,7 +5133,15 @@
             break;
           case 'apply-backlog': {
             const wk = getWeekStartSatISO(todayISO());
+            if (state.settings.backlogBonusDate === wk && Number(state.settings.backlogBonusMin || 0) > 0) {
+              state.settings.backlogBonusDate = '';
+              state.settings.backlogBonusMin = 0;
+              saveNow(); renderAll();
+              showToast('تم إلغاء ترحيل المتراكم والعودة للمدة الأساسية.');
+              break;
+            }
             const yesterday = addDaysISO(todayISO(), -1);
+            if (yesterday < DEFAULT_PLAN_START_ISO) { showToast('لم تبدأ الخطة بعد (الانطلاق 2 يناير 2027) — لا يوجد متراكم!'); break; }
             if (isRestDayISO(yesterday)) { showToast('أمس كان يوم إجازة — لا يوجد متراكم!'); break; }
             const sched = state.tabs.filter((t) => t.schedule?.time);
             const missedMin = sched.filter((t) => !(t.episodes || []).some((e) => e.watched && e.watchedAt && isoFromMs(e.watchedAt) === yesterday) && t.lastSessionCompletedDate !== yesterday).reduce((s, t) => s + Number(t.schedule.sessionMinutes || 0), 0);
@@ -5097,23 +5158,38 @@
             const tObj = state.tabs.find((x) => x.id === target.dataset.tabId);
             if (!tObj) break;
             navigateToCourse(tObj.id);
-            const firstUnwatched = sortEpisodes((tObj.episodes || []).filter((e) => !e.watched), 'natural')[0];
-            if (firstUnwatched) playEpisode(tObj, firstUnwatched.id);
+            const nxt = findContinueInCourse(tObj);
+            if (nxt?.ep) playEpisode(tObj, nxt.ep.id);
             break;
           }
           case 'mark-session-done': {
             const tObj = state.tabs.find((x) => x.id === target.dataset.tabId);
             if (!tObj) break;
-            tObj.lastSessionCompletedDate = todayISO();
-            recordActivity(1, Number(tObj.schedule?.sessionMinutes || 10) * 60);
+            const today = todayISO();
+            if (getCourseDoneToday(tObj)) {
+              showToast(`جلسة «${tObj.name}» مسجّلة كمكتملة لليوم بالفعل.`);
+              break;
+            }
+            const prevDate = tObj.lastSessionCompletedDate || '';
+            const sessionSec = Number(tObj.schedule?.sessionMinutes || 10) * 60;
+            tObj.lastSessionCompletedDate = today;
+            recordActivity(1, sessionSec);
             saveNow(); renderAll();
-            showToast(`أحسنت! تم تسجيل جلسة «${tObj.name}» لليوم ✓`);
+            showToast(`أحسنت! تم تسجيل جلسة «${tObj.name}» لليوم ✓`, {
+              undoLabel: 'تراجع',
+              onUndo: () => {
+                tObj.lastSessionCompletedDate = prevDate;
+                recordActivity(-1, -sessionSec);
+                saveNow(); renderAll();
+              },
+            });
             break;
           }
           case 'extend-session-5': extendSessionMinutes(5); break;
           case 'dismiss-session-end': sessionCtrl.endedOverlay = null; renderPlayerOnly(); break;
           case 'dismiss-update': ui.updateDismissed = true; renderMain(); break;
           case 'check-updates': checkForUpdates(true); break;
+          case 'quick-export-backup': exportBackupJson(); break;
           case 'toggle-daily-plan': ui.dailyPlanCollapsed = !ui.dailyPlanCollapsed; renderMain(); break;
           case 'continue-ep': {
             const targetTabId = target.dataset.tabId;
@@ -5196,17 +5272,24 @@
         else if (e.key === ']') { const idx = SPEEDS.indexOf(Number(state.settings.playbackRate)); if (idx >= 0 && idx < SPEEDS.length - 1) setPlaybackRate(SPEEDS[idx + 1]); }
       });
 
-      window.addEventListener('beforeunload', () => {
-        const ep = getActiveEpisode(), v = getVideoEl();
-        if (ep && !ep.isDemo && v && Number.isFinite(v.currentTime) && v.currentTime > 1) { ep.lastTime = v.currentTime; ep.lastWatchedAt = Date.now(); }
-        saveNow();
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (document.hidden) {
+      window.__flushPlaybackState = function() {
+        try {
           const ep = getActiveEpisode(), v = getVideoEl();
-          if (ep && !ep.isDemo && v && Number.isFinite(v.currentTime) && v.currentTime > 1) { ep.lastTime = v.currentTime; ep.lastWatchedAt = Date.now(); }
+          if (ep && !ep.isDemo && v && Number.isFinite(v.currentTime) && v.currentTime > 1) {
+            ep.lastTime = v.currentTime;
+            ep.lastWatchedAt = Date.now();
+          }
+          const noteEl = document.getElementById('dailyNoteInput');
+          if (noteEl) {
+            if (!state.dailyNotes) state.dailyNotes = {};
+            state.dailyNotes[todayISO()] = noteEl.value;
+          }
           saveNow();
-        }
+        } catch {}
+      };
+      window.addEventListener('beforeunload', window.__flushPlaybackState);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) window.__flushPlaybackState();
       });
 
       // PWA Install prompt (Android Chrome / Desktop Edge & Chrome)

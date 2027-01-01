@@ -200,6 +200,14 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        if (webView != null) {
+            webView.evaluateJavascript("window.__flushPlaybackState && window.__flushPlaybackState();", null);
+        }
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         if (server != null) server.stop();
         if (webView != null) webView.destroy();
@@ -208,8 +216,16 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (customVideoView != null && webView != null) {
-            webView.getWebChromeClient().onHideCustomView();
+        if (customVideoView != null) {
+            if (webView != null && webView.getWebChromeClient() != null) {
+                webView.getWebChromeClient().onHideCustomView();
+            } else {
+                rootLayout.removeView(customVideoView);
+                customVideoView = null;
+                if (webView != null) webView.setVisibility(View.VISIBLE);
+                if (customViewCallback != null) { customViewCallback.onCustomViewHidden(); customViewCallback = null; }
+                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            }
             return;
         }
         if (webView != null) {
@@ -443,10 +459,15 @@ public final class MainActivity extends Activity {
             try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(json.getBytes(StandardCharsets.UTF_8));
                 fos.flush();
+                fos.getFD().sync();
             } catch (IOException ignored) {
+                tmp.delete();
                 return;
             }
-            tmp.renameTo(target);
+            if (!tmp.renameTo(target)) {
+                if (target.exists()) target.delete();
+                tmp.renameTo(target);
+            }
         }
 
         @JavascriptInterface
@@ -504,47 +525,11 @@ public final class MainActivity extends Activity {
         public void scheduleAllAlarms(final String alarmsJson) {
             runOnUiThread(() -> {
                 try {
-                    AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-                    if (am == null) return;
                     if (Build.VERSION.SDK_INT >= 33
                             && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF_PERM);
                     }
-                    int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
-
-                    // Cancel previous slot range (7700..7740)
-                    for (int code = 7700; code <= 7740; code++) {
-                        Intent cIntent = new Intent(MainActivity.this, ReminderReceiver.class);
-                        PendingIntent cPi = PendingIntent.getBroadcast(MainActivity.this, code, cIntent, flags);
-                        am.cancel(cPi);
-                    }
-
-                    JSONArray arr = new JSONArray(alarmsJson != null ? alarmsJson : "[]");
-                    for (int i = 0; i < Math.min(arr.length(), 40); i++) {
-                        JSONObject o = arr.optJSONObject(i);
-                        if (o == null) continue;
-                        int code = 7700 + i;
-                        int hour = Math.max(0, Math.min(23, o.optInt("hour", 20)));
-                        int minute = Math.max(0, Math.min(59, o.optInt("minute", 0)));
-                        Intent intent = new Intent(MainActivity.this, ReminderReceiver.class);
-                        intent.putExtra(ReminderReceiver.EXTRA_TITLE, o.optString("title", "خطتي"));
-                        intent.putExtra(ReminderReceiver.EXTRA_BODY, o.optString("body", "حان موعد الدراسة"));
-                        intent.putExtra(ReminderReceiver.EXTRA_TAB_ID, o.optString("tabId", ""));
-                        intent.putExtra(ReminderReceiver.EXTRA_KIND, o.optString("kind", "course"));
-                        intent.putExtra(ReminderReceiver.EXTRA_NOTIF_ID, code);
-                        PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, code, intent, flags);
-
-                        Calendar cal = Calendar.getInstance();
-                        cal.set(Calendar.HOUR_OF_DAY, hour);
-                        cal.set(Calendar.MINUTE, minute);
-                        cal.set(Calendar.SECOND, 0);
-                        cal.set(Calendar.MILLISECOND, 0);
-                        if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
-                            cal.add(Calendar.DAY_OF_YEAR, 1);
-                        }
-                        am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
-                    }
+                    AlarmScheduler.saveAndSchedule(MainActivity.this, alarmsJson);
                 } catch (Exception e) {
                     sendNativeError("تعذّر جدولة الإشعارات اليومية.");
                 }
