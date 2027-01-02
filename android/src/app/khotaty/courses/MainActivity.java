@@ -19,7 +19,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.view.View;
+import android.content.res.Configuration;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -58,6 +62,7 @@ public final class MainActivity extends Activity {
     private FrameLayout rootLayout;
     private View customVideoView;
     private WebChromeClient.CustomViewCallback customViewCallback;
+    private boolean jsFullscreenActive;
 
     private String pendingTabId;
     private String pendingExportJson;
@@ -142,12 +147,19 @@ public final class MainActivity extends Activity {
                 }
                 customVideoView = view;
                 customViewCallback = callback;
+                view.setBackgroundColor(0xFF000000);
                 webView.setVisibility(View.GONE);
-                rootLayout.addView(view, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
-                ));
+                );
+                rootLayout.addView(view, lp);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                applyImmersiveMode(true);
+                rootLayout.post(() -> {
+                    rootLayout.requestLayout();
+                    if (customVideoView != null) customVideoView.requestLayout();
+                });
             }
 
             @Override
@@ -160,7 +172,14 @@ public final class MainActivity extends Activity {
                     customViewCallback.onCustomViewHidden();
                     customViewCallback = null;
                 }
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                if (!jsFullscreenActive) {
+                    applyImmersiveMode(false);
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+                rootLayout.post(() -> {
+                    rootLayout.requestLayout();
+                    if (webView != null) webView.requestLayout();
+                });
             }
 
             @Override
@@ -199,6 +218,58 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void applyImmersiveMode(boolean enable) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                WindowManager.LayoutParams wlp = getWindow().getAttributes();
+                wlp.layoutInDisplayCutoutMode = enable
+                        ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                        : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+                getWindow().setAttributes(wlp);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                getWindow().setDecorFitsSystemWindows(!enable);
+                WindowInsetsController c = getWindow().getInsetsController();
+                if (c != null) {
+                    if (enable) {
+                        c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    } else {
+                        c.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                    }
+                }
+            } else {
+                View decor = getWindow().getDecorView();
+                int flags = enable
+                        ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN)
+                        : View.SYSTEM_UI_FLAG_VISIBLE;
+                decor.setSystemUiVisibility(flags);
+            }
+            if (enable) {
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } else {
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (rootLayout != null) {
+            rootLayout.post(() -> {
+                rootLayout.requestLayout();
+                if (customVideoView != null) customVideoView.requestLayout();
+                if (webView != null) webView.requestLayout();
+            });
+        }
+    }
+
     @Override
     protected void onPause() {
         if (webView != null) {
@@ -224,6 +295,7 @@ public final class MainActivity extends Activity {
                 customVideoView = null;
                 if (webView != null) webView.setVisibility(View.VISIBLE);
                 if (customViewCallback != null) { customViewCallback.onCustomViewHidden(); customViewCallback = null; }
+                applyImmersiveMode(false);
                 setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
             return;
@@ -388,6 +460,24 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isNative() {
             return true;
+        }
+
+        @JavascriptInterface
+        public void setFullscreen(final boolean enabled) {
+            runOnUiThread(() -> {
+                jsFullscreenActive = enabled;
+                applyImmersiveMode(enabled);
+                setRequestedOrientation(enabled
+                        ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                if (rootLayout != null) {
+                    rootLayout.post(() -> {
+                        rootLayout.requestLayout();
+                        if (webView != null) webView.requestLayout();
+                        if (customVideoView != null) customVideoView.requestLayout();
+                    });
+                }
+            });
         }
 
         @JavascriptInterface

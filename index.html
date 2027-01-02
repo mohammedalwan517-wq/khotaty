@@ -676,7 +676,100 @@
       background: var(--player-bg); display: grid; place-items: center; overflow: hidden;
     }
     .player-stage { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-    .player-stage video, .player-stage iframe { width: 100%; height: 100%; display: block; background: #000; border: 0; }
+    .player-stage video { width: 100%; height: 100%; display: block; background: #000; border: 0; object-fit: contain; }
+    .player-stage iframe { width: 100%; height: 100%; display: block; background: #000; border: 0; }
+
+    /* True edge-to-edge fullscreen (fixes half-screen aspect-ratio/grid clipping bug!) */
+    .player-stage:fullscreen,
+    .player-stage:-webkit-full-screen,
+    .player-stage.is-pseudo-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      aspect-ratio: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      background: #000 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      overflow: hidden !important;
+      z-index: 9999 !important;
+    }
+    .player-stage:fullscreen video,
+    .player-stage:-webkit-full-screen video,
+    .player-stage.is-pseudo-fullscreen video,
+    video:fullscreen,
+    video:-webkit-full-screen {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      object-fit: contain !important;
+      background: #000 !important;
+    }
+    .player-stage:fullscreen iframe,
+    .player-stage:-webkit-full-screen iframe,
+    .player-stage.is-pseudo-fullscreen iframe,
+    .player-stage:fullscreen .demo-player,
+    .player-stage:-webkit-full-screen .demo-player,
+    .player-stage.is-pseudo-fullscreen .demo-player,
+    .player-stage:fullscreen .audio-focus-card,
+    .player-stage:-webkit-full-screen .audio-focus-card,
+    .player-stage.is-pseudo-fullscreen .audio-focus-card {
+      width: 100% !important;
+      height: 100% !important;
+      border: 0 !important;
+    }
+    body.is-fs-active {
+      overflow: hidden !important;
+      background: #000 !important;
+    }
+    body.is-fs-active .app-header,
+    body.is-fs-active .cat-sidebar {
+      visibility: hidden !important;
+    }
+    body.is-fs-active .player-panel {
+      overflow: visible !important;
+      position: static !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    .fs-exit-btn {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(14, 18, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+    .player-stage:fullscreen .fs-exit-btn,
+    .player-stage:-webkit-full-screen .fs-exit-btn,
+    .player-stage.is-pseudo-fullscreen .fs-exit-btn {
+      display: inline-flex;
+    }
     .gesture-pill {
       position: absolute;
       z-index: 6;
@@ -1347,8 +1440,8 @@
       /* =====================================================================
          Constants & Utilities
          ===================================================================== */
-      const APP_VERSION_CODE = 9;
-      const APP_VERSION_NAME = '2.5.0';
+      const APP_VERSION_CODE = 10;
+      const APP_VERSION_NAME = '2.6.0';
       const DEFAULT_PLAN_START_ISO = '2027-01-02'; // السبت 2 يناير 2027
       const UPDATE_META_URL = 'https://raw.githubusercontent.com/mohammedalwan517-wq/khotaty/main/version.json';
       const DB_NAME = 'masar_courses_v1';
@@ -1544,6 +1637,7 @@
         fwd10: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" font-size="7.5" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg>`,
         pip: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>`,
         full: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`,
+        exitFull: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>`,
         prev: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>`,
         next: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>`,
         checklist: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg>`,
@@ -2790,6 +2884,7 @@
       };
 
       window.__onAndroidBack = function() {
+        if (isStageFullscreen()) { exitFullscreenSafely(); return true; }
         const backdrop = document.getElementById('modalBackdrop');
         if (backdrop && !backdrop.hidden) { closeModal(); return true; }
         if (ui.activeEpisodeId) { stopDemoTimer(); stopSessionTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); return true; }
@@ -2928,13 +3023,107 @@
         }
       }
 
-      function toggleFullscreen() {
-        const stage = document.getElementById('playerStage') || getVideoEl();
-        if (!stage) return;
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
-        else { const v = getVideoEl(); if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }
+      function isStageFullscreen() {
+        const stage = document.getElementById('playerStage');
+        return Boolean(
+          document.fullscreenElement
+          || document.webkitFullscreenElement
+          || (stage && stage.classList.contains('is-pseudo-fullscreen'))
+        );
       }
+
+      function syncFullscreenUi() {
+        const active = isStageFullscreen();
+        document.body.classList.toggle('is-fs-active', active);
+        const btn = document.getElementById('btnToggleFull');
+        if (btn) {
+          btn.innerHTML = active ? ICO.exitFull : ICO.full;
+          btn.title = active ? 'خروج من ملء الشاشة (F)' : 'ملء الشاشة (F)';
+          btn.setAttribute('aria-label', btn.title);
+        }
+        if (isNativeAndroid() && typeof window.AndroidBridge.setFullscreen === 'function') {
+          try { window.AndroidBridge.setFullscreen(active); } catch {}
+        }
+        if (active) {
+          try {
+            if (screen.orientation && typeof screen.orientation.lock === 'function') {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          } catch {}
+        } else {
+          try {
+            if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+              screen.orientation.unlock();
+            }
+          } catch {}
+        }
+      }
+
+      async function enterPseudoFullscreen(stage) {
+        if (!stage) return;
+        stage.classList.add('is-pseudo-fullscreen');
+        syncFullscreenUi();
+      }
+
+      async function exitFullscreenSafely() {
+        const stage = document.getElementById('playerStage');
+        if (stage) stage.classList.remove('is-pseudo-fullscreen');
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch {}
+        syncFullscreenUi();
+      }
+
+      async function toggleFullscreen() {
+        const stage = document.getElementById('playerStage');
+        const v = getVideoEl();
+        if (!stage && !v) return;
+        if (isStageFullscreen()) {
+          await exitFullscreenSafely();
+          return;
+        }
+        const target = stage || v;
+        // iOS Safari cannot fullscreen a <div>, use native video fullscreen directly
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        if (isIOS && v && typeof v.webkitEnterFullscreen === 'function') {
+          try { v.webkitEnterFullscreen(); return; } catch {}
+        }
+        // Inside native Android APK: use deterministic edge-to-edge fullscreen + native immersive landscape mode
+        if (isNativeAndroid()) {
+          await enterPseudoFullscreen(stage);
+          return;
+        }
+        if (target && typeof target.requestFullscreen === 'function') {
+          try {
+            await target.requestFullscreen({ navigationUI: 'hide' });
+          } catch {}
+          await new Promise((r) => setTimeout(r, 80));
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            syncFullscreenUi();
+            return;
+          }
+        }
+        if (target && typeof target.webkitRequestFullscreen === 'function') {
+          try {
+            target.webkitRequestFullscreen();
+          } catch {}
+          await new Promise((r) => setTimeout(r, 80));
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            syncFullscreenUi();
+            return;
+          }
+        }
+        // Bulletproof fallback: CSS full-viewport edge-to-edge fullscreen (never fails or clips to half screen!)
+        await enterPseudoFullscreen(stage);
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        const stage = document.getElementById('playerStage');
+        if (!document.fullscreenElement && stage) stage.classList.remove('is-pseudo-fullscreen');
+        syncFullscreenUi();
+      });
+      document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
 
       async function togglePiP() {
         const v = getVideoEl();
@@ -3057,6 +3246,7 @@
          Navigation Helpers
          ===================================================================== */
       function navigateToHome() {
+        if (isStageFullscreen()) exitFullscreenSafely();
         stopDemoTimer(); stopSessionTimer();
         ui.activeEpisodeId = null;
         ui.bulkMode = false;
@@ -3066,6 +3256,7 @@
         renderAll();
       }
       function navigateToCategory(catId) {
+        if (isStageFullscreen()) exitFullscreenSafely();
         stopDemoTimer(); stopSessionTimer();
         state.activeCategoryId = catId;
         state.activeTabId = null;
@@ -3672,11 +3863,14 @@
       }
 
       function renderPlayerOnly() {
+        const wasPseudo = Boolean(document.getElementById('playerStage')?.classList.contains('is-pseudo-fullscreen'));
         const container = document.getElementById('playerContainer');
         const tab = getActiveTab();
         if (!container || !tab) return;
         container.innerHTML = buildPlayerHtml(tab);
+        if (wasPseudo) document.getElementById('playerStage')?.classList.add('is-pseudo-fullscreen');
         wireVideoElementEvents();
+        syncFullscreenUi();
       }
 
       function buildPlayerHtml(tab) {
@@ -3715,7 +3909,7 @@
             </div>
           `;
         } else if (isEmbed) {
-          stageContent = `<iframe src="${escapeHtml(ep.cloudEmbedUrl)}" title="${escapeHtml(ep.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+          stageContent = `<iframe src="${escapeHtml(ep.cloudEmbedUrl)}" title="${escapeHtml(ep.title)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen webkitallowfullscreen mozallowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>`;
         } else if (isExternal) {
           stageContent = `
             <div class="player-placeholder">
@@ -3727,7 +3921,7 @@
           `;
         } else if (blobUrl) {
           stageContent = `
-            <video id="courseVideoEl" class="${ui.audioMode ? 'is-audio-hidden' : ''}" controls playsinline preload="metadata" src="${blobUrl}"></video>
+            <video id="courseVideoEl" class="${ui.audioMode ? 'is-audio-hidden' : ''}" controls playsinline webkit-playsinline preload="metadata" src="${blobUrl}"></video>
             ${ui.audioMode ? `
               <div class="audio-focus-card">
                 <span class="audio-focus-chip">${ICO.headphones} وضع التركيز / الصوت فقط</span>
@@ -3778,7 +3972,7 @@
               <button type="button" class="btn-icon" data-action="close-player" title="إغلاق المشغل" aria-label="إغلاق المشغل">${ICO.close}</button>
             </div>
           </div>
-          <div id="playerStage" class="player-stage">${stageContent}<div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${ui.touchLocked ? `<div class="touch-lock-overlay"><button type="button" class="touch-lock-btn" data-action="toggle-touch-lock">${ICO.lock} <span>مقفول — اضغط لفك القفل</span></button></div>` : ''}${sessionCtrl.warnShown && !sessionCtrl.endedOverlay ? `<div class="session-warn-bar" role="alert"><span>⏳ تبقّى 30 ثانية على انتهاء مدة الجلسة!</span><button type="button" class="btn btn-primary btn-sm" data-action="extend-session-5">+5 دقائق</button></div>` : ''}${sessionCtrl.endedOverlay ? `<div class="session-end-overlay" role="alertdialog"><h3>${sessionCtrl.endedOverlay.kind === 'underHalf' ? 'أنت قريب جداً من إنهاء الحلقة!' : 'انتهت مدة الجلسة المحددة ✓'}</h3><p>${sessionCtrl.endedOverlay.kind === 'underHalf' ? `المتبقي من الحلقة (${formatTime(sessionCtrl.endedOverlay.remainingEpSec)}) أقل من نصف المدة — يُنصح بإنهائها الآن ثم البدء في الحلقة التالية!` : (sessionCtrl.endedOverlay.remainingEpSec > 0 ? `المتبقي من الحلقة (${formatTime(sessionCtrl.endedOverlay.remainingEpSec)}) أكثر من نصف المدة، فتوقفنا وحفظنا الدقيقة لنكملها غداً بإذن الله.` : 'انتهت المدة المحددة وتم حفظ مكان توقفك تلقائياً.')}</p><div class="ended-btns">${sessionCtrl.endedOverlay.kind === 'underHalf' ? `<button type="button" class="btn btn-primary btn-sm" data-action="ended-done-next">تم وبدء التالية</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-action="extend-session-5">+5 دقائق</button><button type="button" class="btn btn-ghost btn-sm" style="color:#e5ecef" data-action="dismiss-session-end">حفظ وتوقف هنا</button></div></div>` : ''}${endedOverlay}</div>
+          <div id="playerStage" class="player-stage">${stageContent}<button type="button" class="fs-exit-btn" data-action="exit-full" aria-label="خروج من ملء الشاشة">${ICO.exitFull} <span>خروج</span></button><div id="holdSpeedPill" class="gesture-pill speed-hold" aria-hidden="true">⏩ ×2 سريع</div><div id="seekFeedbackPill" class="gesture-pill seek-feedback" aria-hidden="true"></div>${ui.touchLocked ? `<div class="touch-lock-overlay"><button type="button" class="touch-lock-btn" data-action="toggle-touch-lock">${ICO.lock} <span>مقفول — اضغط لفك القفل</span></button></div>` : ''}${sessionCtrl.warnShown && !sessionCtrl.endedOverlay ? `<div class="session-warn-bar" role="alert"><span>⏳ تبقّى 30 ثانية على انتهاء مدة الجلسة!</span><button type="button" class="btn btn-primary btn-sm" data-action="extend-session-5">+5 دقائق</button></div>` : ''}${sessionCtrl.endedOverlay ? `<div class="session-end-overlay" role="alertdialog"><h3>${sessionCtrl.endedOverlay.kind === 'underHalf' ? 'أنت قريب جداً من إنهاء الحلقة!' : 'انتهت مدة الجلسة المحددة ✓'}</h3><p>${sessionCtrl.endedOverlay.kind === 'underHalf' ? `المتبقي من الحلقة (${formatTime(sessionCtrl.endedOverlay.remainingEpSec)}) أقل من نصف المدة — يُنصح بإنهائها الآن ثم البدء في الحلقة التالية!` : (sessionCtrl.endedOverlay.remainingEpSec > 0 ? `المتبقي من الحلقة (${formatTime(sessionCtrl.endedOverlay.remainingEpSec)}) أكثر من نصف المدة، فتوقفنا وحفظنا الدقيقة لنكملها غداً بإذن الله.` : 'انتهت المدة المحددة وتم حفظ مكان توقفك تلقائياً.')}</p><div class="ended-btns">${sessionCtrl.endedOverlay.kind === 'underHalf' ? `<button type="button" class="btn btn-primary btn-sm" data-action="ended-done-next">تم وبدء التالية</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-action="extend-session-5">+5 دقائق</button><button type="button" class="btn btn-ghost btn-sm" style="color:#e5ecef" data-action="dismiss-session-end">حفظ وتوقف هنا</button></div></div>` : ''}${endedOverlay}</div>
           <div class="player-controls">
             <div class="player-ctrl-row">
               <div class="ctrl-group">
@@ -3797,7 +3991,7 @@
                 ${!ep.isDemo && isNativeVideo && isLinked ? `<button type="button" class="btn-icon" data-action="capture-screenshot" title="التقاط صورة من اللحظة الحالية" aria-label="لقطة شاشة">${ICO.camera}</button>` : ''}
                 <button type="button" class="btn-icon ${ui.touchLocked ? 'btn-warn' : ''}" data-action="toggle-touch-lock" title="قفل اللمس لمنع الضغط بالخطأ" aria-label="قفل اللمس">${ui.touchLocked ? ICO.unlock : ICO.lock}</button>
                 ${!ep.isDemo && document.pictureInPictureEnabled ? `<button type="button" class="btn-icon" data-action="toggle-pip" title="صورة داخل صورة" aria-label="صورة داخل صورة">${ICO.pip}</button>` : ''}
-                <button type="button" class="btn-icon" data-action="toggle-full" title="ملء الشاشة (F)" aria-label="ملء الشاشة">${ICO.full}</button>
+                <button id="btnToggleFull" type="button" class="btn-icon" data-action="toggle-full" title="ملء الشاشة (F)" aria-label="ملء الشاشة">${ICO.full}</button>
               </div>
             </div>
             <div class="player-ctrl-row">
@@ -3835,7 +4029,7 @@
         const isInNativeControlBar = (clientY) => {
           if (ep.isDemo) return false;
           const rect = stage.getBoundingClientRect();
-          return (rect.bottom - clientY) < 58;
+          return (rect.bottom - clientY) < (isStageFullscreen() ? 72 : 58);
         };
 
         const endHold = () => {
@@ -5115,7 +5309,7 @@
             break;
           }
           case 'toggle-collapse-player': ui.playerCollapsed = !ui.playerCollapsed; renderPlayerOnly(); break;
-          case 'close-player': stopDemoTimer(); stopSessionTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); break;
+          case 'close-player': if (isStageFullscreen()) exitFullscreenSafely(); stopDemoTimer(); stopSessionTimer(); ui.activeEpisodeId = null; ui.endedPromptVisible = false; renderAll(); break;
           case 'toggle-play': togglePlayPause(); break;
           case 'toggle-2x': toggleQuick2x(); break;
           case 'open-stats': openStatsModal(); break;
@@ -5241,6 +5435,7 @@
           case 'ep-prev': if (tab && ui.activeEpisodeId) { const p = getAdjacentEpisode(tab, ui.activeEpisodeId, -1); if (p) playEpisode(tab, p.id); } break;
           case 'ep-next': if (tab && ui.activeEpisodeId) { const n = getAdjacentEpisode(tab, ui.activeEpisodeId, 1); if (n) playEpisode(tab, n.id); } break;
           case 'toggle-full': toggleFullscreen(); break;
+          case 'exit-full': exitFullscreenSafely(); break;
           case 'toggle-pip': togglePiP(); break;
           case 'ended-done-next': if (tab && ui.activeEpisodeId) markEpisodeWatched(tab, ui.activeEpisodeId, true, { playNext: true }); break;
           case 'ended-done-only': if (tab && ui.activeEpisodeId) markEpisodeWatched(tab, ui.activeEpisodeId, true, { playNext: false }); break;
@@ -5250,6 +5445,7 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          if (isStageFullscreen()) { exitFullscreenSafely(); return; }
           const backdrop = document.getElementById('modalBackdrop');
           if (backdrop && !backdrop.hidden) { closeModal(); return; }
         }
